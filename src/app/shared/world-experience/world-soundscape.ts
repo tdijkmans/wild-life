@@ -1,7 +1,14 @@
 import { SeededRandom } from '../simulation/seeded-random';
 import { audioDesign, toolSound } from './world-audio-design';
 import { DEFAULT_SOUND_LEVELS, type SoundLevels } from './world-audio-volume';
-import { createAudioSpace, createEvolvingTexture } from './world-audio-space';
+import {
+  createAudioSpace,
+  createEvolvingTexture,
+  mapCueSpatialPosition,
+  normalizeCueDepth,
+  normalizeCuePan,
+  type AudioSpace,
+} from './world-audio-space';
 import {
   decodeFieldAsset,
   fieldAssets,
@@ -51,6 +58,7 @@ const palettes: Record<SoundscapeProfile, Palette> = {
 interface SpatialLayer {
   gain: GainNode;
   pan: StereoPannerNode;
+  filter: BiquadFilterNode;
 }
 
 interface FlowVoice extends SpatialLayer {
@@ -84,6 +92,7 @@ export class WorldSoundscape {
   private readonly recordings = new Map<FieldAsset, AudioBuffer>();
   private mellowWave?: PeriodicWave;
   private eventBus?: GainNode;
+  private audioSpace?: AudioSpace;
   private scenePan = 0;
   private readonly foley = new WorldFoleyQueue();
   private readonly variation = new SeededRandom(0xc1a761);
@@ -159,7 +168,7 @@ export class WorldSoundscape {
       soften.frequency.value = 1700;
       soften.gain.value = -8;
       eventBus.connect(soften).connect(eventsVolume);
-      createAudioSpace(context, soften, eventsVolume, room);
+      this.audioSpace = createAudioSpace(context, soften, eventsVolume, room);
       this.eventBus = eventBus;
       this.mellowWave = context.createPeriodicWave(
         new Float32Array(5),
@@ -259,8 +268,12 @@ export class WorldSoundscape {
     gain.gain.value = 0;
     const pan = context.createStereoPanner();
     pan.pan.value = position;
-    source.connect(gain).connect(pan).connect(master);
-    return { gain, pan };
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 9200;
+    filter.Q.value = 0.2;
+    source.connect(gain).connect(filter).connect(pan).connect(master);
+    return { gain, pan, filter };
   }
 
   private addVoice(
@@ -308,13 +321,15 @@ export class WorldSoundscape {
     if (now === undefined) return;
     const design = tool ? toolSound(this.profile, tool) : undefined;
     if (dragging && typeof design !== 'string' && design && this.drag) {
-      const { gain, pan, oscillator } = this.drag;
+      const { gain, pan, filter, oscillator } = this.drag;
       const movement = clamp(speed);
       const level = gain.gain;
       this.hold(level, now);
       level.setTargetAtTime(0.004 + movement * 0.012, now, 0.13);
       level.setTargetAtTime(0, now + 0.18, 0.2);
-      pan.pan.setTargetAtTime(clamp(event.pan ?? 0, -0.85, 0.85), now, 0.075);
+      const mapping = mapCueSpatialPosition(event.pan, event.depth);
+      pan.pan.setTargetAtTime(mapping.pan, now, 0.075);
+      filter.frequency.setTargetAtTime(mapping.lowpass, now, 0.12);
       oscillator.frequency.setTargetAtTime(93 + design[1] * 0.095 + movement * 38, now, 0.18);
       return;
     }
@@ -328,8 +343,34 @@ export class WorldSoundscape {
   private playGesture(kind: CueKind, event: AudibleEvent, now: number, level: number): void {
     const context = this.context!;
     const spatial = context.createStereoPanner();
-    spatial.pan.value = clamp(event.pan ?? 0, -0.72, 0.72);
-    spatial.connect(this.eventsVolume!);
+    const mapping = mapCueSpatialPosition(event.pan, event.depth);
+    spatial.pan.value = mapping.pan;
+    if (event.panTo !== undefined) {
+      spatial.pan.setValueAtTime(mapping.pan, now);
+      spatial.pan.linearRampToValueAtTime(normalizeCuePan(event.panTo), now + 0.28);
+    }
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = mapping.lowpass;
+    filter.Q.value = 0.2;
+    const depthGain = context.createGain();
+    depthGain.gain.value = mapping.gain;
+    if (event.depthTo !== undefined) {
+      const destination = mapCueSpatialPosition(event.panTo, event.depthTo);
+      filter.frequency.setValueAtTime(mapping.lowpass, now);
+      filter.frequency.linearRampToValueAtTime(destination.lowpass, now + 0.28);
+      depthGain.gain.setValueAtTime(mapping.gain, now);
+      depthGain.gain.linearRampToValueAtTime(destination.gain, now + 0.28);
+    }
+    spatial.connect(filter).connect(depthGain).connect(this.eventsVolume!);
+    const reverbSend = context.createGain();
+    reverbSend.gain.value = mapping.reverbSend;
+    if (event.depthTo !== undefined) {
+      const destination = mapCueSpatialPosition(event.panTo, event.depthTo);
+      reverbSend.gain.setValueAtTime(mapping.reverbSend, now);
+      reverbSend.gain.linearRampToValueAtTime(destination.reverbSend, now + 0.28);
+    }
+    spatial.connect(reverbSend).connect(this.audioSpace!.reverbInput);
 
     // Air, water, and settling gestures use slowly swelling sine voices.
     const settling = kind === 'soften' || kind === 'descend' || kind === 'passage-close';
@@ -359,7 +400,12 @@ export class WorldSoundscape {
       voice.onended = () => {
         voice.disconnect();
         gain.disconnect();
-        if (index === 1) spatial.disconnect();
+        if (index === 1) {
+          spatial.disconnect();
+          filter.disconnect();
+          depthGain.disconnect();
+          reverbSend.disconnect();
+        }
       };
       voice.start(at);
       voice.stop(at + duration);
@@ -443,16 +489,38 @@ export class WorldSoundscape {
     const grain = Math.sqrt(palettes[this.profile][1] / 850) * 0.77;
     const gain = 0.061 * level * clamp(event.strength);
     const spatial = context.createStereoPanner();
-    spatial.pan.value = clamp(
+    const mapping = mapCueSpatialPosition(
       event.pan ?? this.scenePan + this.variation.range(-0.22, 0.22),
-      -0.85,
-      0.85,
+      event.depth,
     );
+    spatial.pan.value = mapping.pan;
     if (event.panTo !== undefined) {
       spatial.pan.setValueAtTime(spatial.pan.value, now);
-      spatial.pan.linearRampToValueAtTime(clamp(event.panTo, -0.85, 0.85), now + 0.28);
+      spatial.pan.linearRampToValueAtTime(normalizeCuePan(event.panTo), now + 0.28);
     }
-    spatial.connect(bus);
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = mapping.lowpass;
+    filter.Q.value = 0.2;
+    const depthGain = context.createGain();
+    depthGain.gain.value = mapping.gain;
+    if (event.depthTo !== undefined) {
+      const destination = mapCueSpatialPosition(event.panTo, event.depthTo);
+      filter.frequency.setValueAtTime(mapping.lowpass, now);
+      filter.frequency.linearRampToValueAtTime(destination.lowpass, now + 0.28);
+      depthGain.gain.setValueAtTime(mapping.gain, now);
+      depthGain.gain.linearRampToValueAtTime(destination.gain, now + 0.28);
+    }
+    spatial.connect(filter).connect(depthGain).connect(bus);
+    const reverbSend = context.createGain();
+    reverbSend.gain.value = mapping.reverbSend;
+    if (event.depthTo !== undefined) {
+      const destination = mapCueSpatialPosition(event.panTo, event.depthTo);
+      reverbSend.gain.setValueAtTime(mapping.reverbSend, now);
+      reverbSend.gain.linearRampToValueAtTime(destination.reverbSend, now + 0.28);
+    }
+    spatial.connect(reverbSend);
+    reverbSend.connect(this.audioSpace?.reverbInput ?? bus);
     const sample = fieldCue(event.kind);
     const recording = sample && this.recordings.get(sample[0]);
     if (sample && recording) {
@@ -466,6 +534,9 @@ export class WorldSoundscape {
         source.disconnect();
         envelope.disconnect();
         spatial.disconnect();
+        filter.disconnect();
+        depthGain.disconnect();
+        reverbSend.disconnect();
       };
       source.start(now);
       return;
@@ -486,7 +557,12 @@ export class WorldSoundscape {
       const ended = (source: AudioScheduledSourceNode) => {
         source.disconnect();
         envelope.disconnect();
-        if (--remaining === 0) spatial.disconnect();
+        if (--remaining === 0) {
+          spatial.disconnect();
+          filter.disconnect();
+          depthGain.disconnect();
+          reverbSend.disconnect();
+        }
       };
 
       if (type === 'noise') {
@@ -560,6 +636,7 @@ export class WorldSoundscape {
     const detail = clamp(scene.detail);
     const pan = clamp(scene.pan ?? 0, -1, 1);
     this.scenePan = pan * 0.58;
+    const sceneDepth = normalizeCueDepth(scene.depth);
     if (this.recordedBed) {
       const [, , ceiling, level] = fieldBeds[this.profile];
       const breath = Math.sin(now * 0.19) * 0.09 + Math.sin(now * 0.057) * 0.11;
@@ -578,17 +655,25 @@ export class WorldSoundscape {
       const layer = this.layers.get(index);
       if (!layer) return;
       const input = scene.layers?.[index];
-      const stereo = clamp(input?.pan ?? position + pan * 0.38, -0.85, 0.85);
+      const stereo = normalizeCuePan(input?.pan ?? position + pan * 0.38);
+      const depth = normalizeCueDepth(input?.depth ?? sceneDepth);
+      const depthGain = 0.72 + depth * 0.28;
+      const lowpass = 2200 + depth * 7000;
       const damp = this.dampening;
       const reduction = damp
         ? clamp((damp.until - now) / 1.45) * clamp(1 - Math.abs(damp.pan - stereo)) * 0.64
         : 0;
       layer.gain.gain.setTargetAtTime(
-        level * 0.6 * (1 - reduction) * clamp(input?.level ?? (index ? detail : 0.55 + activity)),
+        level *
+          0.6 *
+          depthGain *
+          (1 - reduction) *
+          clamp(input?.level ?? (index ? detail : 0.55 + activity)),
         now,
         0.41,
       );
       layer.pan.pan.setTargetAtTime(stereo, now, 0.48);
+      layer.filter.frequency.setTargetAtTime(lowpass, now, 0.48);
     });
     this.phase += elapsed * rate * (0.36 + activity * 0.36);
     const phase = this.phase;
@@ -629,6 +714,8 @@ export class WorldSoundscape {
     this.generatedBed = undefined;
     this.mellowWave = undefined;
     this.eventBus = undefined;
+    this.audioSpace?.dispose();
+    this.audioSpace = undefined;
     this.scenePan = 0;
     this.noise = undefined;
     this.voices.length = 0;

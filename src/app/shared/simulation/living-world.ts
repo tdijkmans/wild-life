@@ -75,6 +75,8 @@ export abstract class LivingWorld implements InteractiveWorld {
     x?: number,
     motion?: {
       readonly toX?: number;
+      readonly depth?: number;
+      readonly depthTo?: number;
       readonly pitch?: number;
       readonly call?: WorldAudioCue['call'];
     },
@@ -87,6 +89,8 @@ export abstract class LivingWorld implements InteractiveWorld {
       strength,
       pan,
       panTo,
+      depth: motion?.depth,
+      depthTo: motion?.depthTo,
       pitch: motion?.pitch,
       call: motion?.call,
     });

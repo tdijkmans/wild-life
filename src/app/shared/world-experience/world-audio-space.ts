@@ -1,13 +1,51 @@
 import { SeededRandom } from '../simulation/seeded-random';
 
+export interface AudioSpatialMapping {
+  readonly pan: number;
+  readonly depth: number;
+  readonly gain: number;
+  readonly lowpass: number;
+  readonly reverbSend: number;
+}
+
+export function normalizeCuePan(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+}
+
+export function normalizeCueDepth(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(0, Math.min(1, value))
+    : 0.5;
+}
+
+export function mapCueSpatialPosition(
+  pan: number | undefined,
+  depth: number | undefined,
+): AudioSpatialMapping {
+  const normalizedDepth = normalizeCueDepth(depth);
+  return {
+    pan: normalizeCuePan(pan),
+    depth: normalizedDepth,
+    gain: 0.72 + normalizedDepth * 0.28,
+    lowpass: 2200 + normalizedDepth * 7000,
+    reverbSend: 0.02 + (1 - normalizedDepth) * 0.09,
+  };
+}
+
+export interface AudioSpace {
+  readonly reverbInput: GainNode;
+  readonly dispose: () => void;
+}
+
 export function createAudioSpace(
   context: BaseAudioContext,
   input: AudioNode,
   output: AudioNode,
   room: number,
-): void {
+): AudioSpace {
+  const boundedRoom = Math.max(0.5, Math.min(3.5, Number.isFinite(room) ? room : 1));
   const reverb = context.createConvolver();
-  const duration = 1.1 + room * 1.15;
+  const duration = 1.1 + boundedRoom * 1.15;
   const impulse = context.createBuffer(
     2,
     Math.ceil(context.sampleRate * duration),
@@ -26,8 +64,15 @@ export function createAudioSpace(
   }
   reverb.buffer = impulse;
   const wet = context.createGain();
-  wet.gain.value = 0.56;
+  wet.gain.value = 0.06 + (boundedRoom / 3.5) * 0.12;
   input.connect(reverb).connect(wet).connect(output);
+  const reverbInput = context.createGain();
+  reverbInput.gain.value = 0.06;
+  reverbInput.connect(reverb);
+  const reflections: Array<
+    OscillatorNode | DelayNode | BiquadFilterNode | StereoPannerNode | GainNode
+  > = [];
+  const reflectionOscillators: OscillatorNode[] = [];
 
   // Two slowly moving, filtered reflections create width and pitch drift.
   for (const [seconds, position, rate] of [
@@ -38,8 +83,9 @@ export function createAudioSpace(
     delay.delayTime.value = seconds;
     const drift = context.createOscillator();
     drift.frequency.value = rate;
+    reflectionOscillators.push(drift);
     const depth = context.createGain();
-    depth.gain.value = 0.008;
+    depth.gain.value = 0.006;
     drift.connect(depth).connect(delay.delayTime);
     drift.start();
     const color = context.createBiquadFilter();
@@ -49,9 +95,29 @@ export function createAudioSpace(
     const pan = context.createStereoPanner();
     pan.pan.value = position;
     const level = context.createGain();
-    level.gain.value = 0.18;
+    level.gain.value = 0.08;
     input.connect(delay).connect(color).connect(pan).connect(level).connect(output);
+    reflections.push(delay, depth, drift, color, pan, level);
   }
+  return {
+    reverbInput,
+    dispose: () => {
+      for (const oscillator of reflectionOscillators) {
+        try {
+          oscillator.stop();
+        } catch {
+          // It may already have stopped.
+        }
+      }
+      for (const node of [reverb, wet, reverbInput, ...reflections]) {
+        try {
+          node.disconnect();
+        } catch {
+          // A closed audio context may have already disconnected its graph.
+        }
+      }
+    },
+  };
 }
 
 /** A seamless loop of overlapping, windowed resonances. Profile parameters tune its color. */

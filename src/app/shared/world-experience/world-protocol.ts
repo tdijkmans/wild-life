@@ -34,8 +34,14 @@ export interface WorldAudioScene {
   readonly activity: number;
   readonly detail: number;
   /** Activity and position of each soundscape layer, in the profile's layer order. */
-  readonly layers?: readonly { readonly level: number; readonly pan?: number }[];
+  readonly layers?: readonly {
+    readonly level: number;
+    readonly pan?: number;
+    readonly depth?: number;
+  }[];
   readonly pan?: number;
+  /** Optional normalized depth from 0 (distant) to 1 (near). */
+  readonly depth?: number;
 }
 
 export interface WorldAudioCue {
@@ -119,9 +125,13 @@ export interface WorldAudioCue {
   /** Relative musical pitch and optional destination for travelling cues. */
   readonly pitch?: number;
   readonly panTo?: number;
+  /** Optional normalized destination depth, from 0 (distant) to 1 (near). */
+  readonly depthTo?: number;
   readonly call?: 'low-call' | 'high-call';
   /** Optional horizontal location normalized to the stereo field, from -1 to 1. */
   readonly pan?: number;
+  /** Optional normalized depth from 0 (distant) to 1 (near). */
+  readonly depth?: number;
 }
 
 export interface WorldHistoryPoint {
