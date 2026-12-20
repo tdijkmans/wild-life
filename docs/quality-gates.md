@@ -51,3 +51,22 @@ commit dependencies or formatting. For local formatting, run
 Configure a GitHub branch ruleset requiring the quality and Chromium
 checks to **enforce** green CI before merges; merely running the workflow
 does not enforce a merge restriction.
+
+## Audio 2.0 final-mix QA checklist status
+
+Automated coverage in `test:ci` and `test:e2e` now verifies:
+
+- all 21 sound profiles can opt in without startup/autoplay requests;
+- Aquarium sound controls stay isolated from model state;
+- stress fixtures keep bounded audio peaks, stereo spread, mono fold and
+  silence when muted/paused;
+- recorded-loop startup and failed fetch fallback remain functional;
+- deterministic seeded metrics stay stable while paused during sound
+  toggles.
+
+Outstanding manual checks (not automated in CI):
+
+- five-minute listening pass per world in normal and Aquarium modes;
+- subjective loop-transition smoothness and tonal balance on real devices;
+- additional WebKit/mobile listening sessions where infrastructure is
+  available.

@@ -476,3 +476,158 @@ for (const [route, bed] of [
       .toBe(1);
   });
 }
+
+test('dense audio mix keeps finite peaks, stereo spread and mute/pause silence', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const NativeContext = window.AudioContext;
+    const contexts: AudioContext[] = [];
+    Object.assign(window, { testAudioContexts: contexts });
+    window.AudioContext = class extends NativeContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        contexts.push(this);
+      }
+      override createDynamicsCompressor() {
+        const compressor = super.createDynamicsCompressor();
+        const splitter = super.createChannelSplitter(2);
+        const left = super.createAnalyser();
+        const right = super.createAnalyser();
+        left.fftSize = 512;
+        right.fftSize = 512;
+        compressor.connect(splitter);
+        splitter.connect(left, 0);
+        splitter.connect(right, 1);
+        Object.assign(window, {
+          readMixStats: () => {
+            const l = new Float32Array(left.fftSize);
+            const r = new Float32Array(right.fftSize);
+            left.getFloatTimeDomainData(l);
+            right.getFloatTimeDomainData(r);
+            let peak = 0;
+            let mono = 0;
+            let stereoDelta = 0;
+            for (let i = 0; i < l.length; i++) {
+              const absL = Math.abs(l[i]);
+              const absR = Math.abs(r[i]);
+              peak = Math.max(peak, absL, absR);
+              const folded = (l[i] + r[i]) * 0.5;
+              mono += folded * folded;
+              const spread = l[i] - r[i];
+              stereoDelta += spread * spread;
+            }
+            return {
+              peak,
+              monoRms: Math.sqrt(mono / l.length),
+              stereoDelta: Math.sqrt(stereoDelta / l.length),
+            };
+          },
+        });
+        return compressor;
+      }
+    };
+  });
+  const stats = () =>
+    page.evaluate(
+      () =>
+        (
+          window as Window & {
+            readMixStats?: () => { peak: number; monoRms: number; stereoDelta: number };
+          }
+        ).readMixStats?.() ?? { peak: -1, monoRms: -1, stereoDelta: -1 },
+    );
+  const states = () =>
+    page.evaluate(() =>
+      (window as Window & { testAudioContexts?: AudioContext[] }).testAudioContexts?.map(
+        (context) => context.state,
+      ),
+    );
+
+  await page.goto('/murmuration');
+  await page.getByLabel('Sound settings').click();
+  await page.getByRole('slider', { name: 'Sound volume' }).press('End');
+  await page.getByRole('slider', { name: 'Ambience' }).press('End');
+  await page.getByRole('slider', { name: 'Events and interactions' }).press('End');
+  await page.getByRole('button', { name: 'Thermal', exact: true }).click();
+  await page.getByRole('button', { name: 'Toggle sound', exact: true }).click();
+  const canvas = page.locator('canvas.world-canvas');
+  for (let i = 0; i < 10; i++) {
+    await canvas.click({ position: { x: 120 + i * 18, y: 120 + (i % 3) * 32 } });
+  }
+
+  await expect.poll(() => stats().then((sample) => sample.peak)).toBeGreaterThan(0.004);
+  await expect.poll(() => stats().then((sample) => sample.peak)).toBeLessThan(0.95);
+  await expect.poll(() => stats().then((sample) => sample.monoRms)).toBeGreaterThan(0.0015);
+  await expect.poll(() => stats().then((sample) => sample.stereoDelta)).toBeGreaterThan(0.0004);
+
+  await page.getByRole('slider', { name: 'Sound volume' }).press('Home');
+  await expect.poll(() => stats().then((sample) => sample.peak)).toBeLessThan(0.0003);
+  await page.getByRole('slider', { name: 'Sound volume' }).press('End');
+  await page.getByRole('button', { name: 'Pause or resume simulation' }).click();
+  await expect.poll(states).toEqual(['suspended']);
+});
+
+test('failed field-asset fetch keeps procedural fallback and no runtime errors', async ({
+  page,
+}) => {
+  const runtimeErrors: string[] = [];
+  page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  await page.route('**/audio/field/*.mp3', (route) =>
+    route.fulfill({ status: 503, body: 'temporarily unavailable' }),
+  );
+  await page.addInitScript(() => {
+    const NativeContext = window.AudioContext;
+    window.AudioContext = class extends NativeContext {
+      override createDynamicsCompressor() {
+        const compressor = super.createDynamicsCompressor();
+        const analyser = super.createAnalyser();
+        analyser.fftSize = 512;
+        compressor.connect(analyser);
+        Object.assign(window, {
+          readFallbackRms: () => {
+            const samples = new Float32Array(analyser.fftSize);
+            analyser.getFloatTimeDomainData(samples);
+            return Math.sqrt(
+              samples.reduce((sum, sample) => sum + sample ** 2, 0) / samples.length,
+            );
+          },
+        });
+        return compressor;
+      }
+    };
+  });
+
+  await page.goto('/abyssal-bloom');
+  await page.getByRole('button', { name: 'Toggle sound', exact: true }).click();
+  await page.getByRole('button', { name: 'Upwelling', exact: true }).click();
+  await page.locator('canvas.world-canvas').click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as Window & { readFallbackRms?: () => number }).readFallbackRms?.(),
+      ),
+    )
+    .toBeGreaterThan(0.001);
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('seeded world metrics stay stable while paused as sound toggles in and out', async ({
+  page,
+}) => {
+  const metricValues = () => page.locator('.metric-grid .metric strong').allTextContents();
+  const structuralCounts = async () => {
+    const values = await metricValues();
+    return [values[0], values[2], values[3]];
+  };
+  await page.goto('/hyphal-network');
+  await page.getByLabel('Seed', { exact: true }).fill('314159');
+  await page.getByRole('button', { name: 'Restart from seed' }).click();
+  await page.getByRole('button', { name: 'Pause or resume simulation' }).click();
+  const baseline = await structuralCounts();
+  await page.getByRole('button', { name: 'Toggle sound', exact: true }).click();
+  await expect.poll(structuralCounts).toEqual(baseline);
+  await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
+  await page.getByRole('button', { name: 'Toggle aquarium sound' }).click();
+  await expect.poll(structuralCounts).toEqual(baseline);
+});
