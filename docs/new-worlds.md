@@ -350,7 +350,8 @@ accents. Related or routine events can be grouped during busy passages. The simu
 of audio.
 
 Sound requires a deliberate opt-in on each world. The Mix panel shares settings
-for master volume, ambience, and events across the home page, worlds, and Aquarium.
-The settings persist locally. Ambience starts lower than event sounds, and briefly
+for master volume, ambience, and events across the home page, worlds, and Aquarium
+during the current session. Mix levels reset to defaults on reload. Ambience starts
+lower than event sounds, and briefly
 recedes under individual cues. Slowly evolving resonances and filtered stereo
 reflections add depth to the mix.
