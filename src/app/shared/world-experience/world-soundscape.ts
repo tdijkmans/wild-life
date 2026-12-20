@@ -16,7 +16,13 @@ import {
   fieldCue,
   type FieldAsset,
 } from './world-field-audio';
-import { eventSounds, WorldFoleyQueue, type AudibleEvent, type CueKind } from './world-foley';
+import {
+  eventSounds,
+  frequentCueVariants,
+  WorldFoleyQueue,
+  type AudibleEvent,
+  type CueKind,
+} from './world-foley';
 import type { WorldAudioScene, WorldSoundProfile } from './world-protocol';
 
 export type SoundscapeProfile = WorldSoundProfile;
@@ -474,7 +480,12 @@ export class WorldSoundscape {
     const context = this.context!;
     const bus = this.eventBus!;
     const noise = this.noise!;
-    const [layers, root, stretch, level] = eventSounds[event.kind];
+    const variantKinds = frequentCueVariants[event.kind];
+    const kind =
+      variantKinds && variantKinds.length
+        ? variantKinds[this.variation.integer(0, variantKinds.length)]
+        : event.kind;
+    const [layers, root, stretch, level] = eventSounds[kind];
     const pitch =
       root *
       Math.sqrt(palettes[this.profile][0] / 70) *
