@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  inject,
+} from '@angular/core';
 import { WorldAudioVolume, type SoundChannel } from './world-audio-volume';
 
 @Component({
@@ -9,6 +15,7 @@ import { WorldAudioVolume, type SoundChannel } from './world-audio-volume';
       #menu
       (keydown.space)="$event.stopPropagation()"
       (keydown.escape)="close($event, menu, trigger)"
+      (toggle)="onDetailsToggle()"
     >
       <summary #trigger aria-label="Sound settings" title="Sound settings">
         <span aria-hidden="true">≋</span> <span class="label">Mix</span>
@@ -22,10 +29,16 @@ import { WorldAudioVolume, type SoundChannel } from './world-audio-volume';
               type="range"
               min="0"
               max="100"
+              #inputElement
+              [attr.data-channel]="channel.id"
               [value]="audio.levels()[channel.id]"
               [attr.aria-label]="channel.label"
               [attr.aria-valuetext]="audio.levels()[channel.id] + '%'"
-              (input)="setLevel(channel.id, $event)"
+              (input)="onInput(channel.id, $event)"
+              (change)="onInput(channel.id, $event)"
+              (pointerup)="onInput(channel.id, $event)"
+              (mouseup)="onInput(channel.id, $event)"
+              (keyup)="onInput(channel.id, $event)"
             />
           </label>
         }
@@ -110,7 +123,7 @@ import { WorldAudioVolume, type SoundChannel } from './world-audio-volume';
     }
   `,
 })
-export class WorldSoundSettingsComponent {
+export class WorldSoundSettingsComponent implements AfterViewInit, OnDestroy {
   protected readonly audio = inject(WorldAudioVolume);
   protected readonly channels: readonly { id: SoundChannel; label: string }[] = [
     { id: 'master', label: 'Sound volume' },
@@ -118,8 +131,42 @@ export class WorldSoundSettingsComponent {
     { id: 'events', label: 'Events and interactions' },
   ];
 
-  protected setLevel(channel: SoundChannel, event: Event): void {
-    this.audio.set(channel, (event.target as HTMLInputElement).valueAsNumber);
+  private observer?: MutationObserver;
+  private syncTimer?: ReturnType<typeof setInterval>;
+
+  ngAfterViewInit(): void {
+    this.syncAllInputs();
+    // Set up polling to check for value changes
+    this.syncTimer = setInterval(() => this.syncAllInputs(), 100);
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+    if (this.syncTimer) clearInterval(this.syncTimer);
+  }
+
+  protected onDetailsToggle(): void {
+    setTimeout(() => this.syncAllInputs(), 0);
+  }
+
+  protected onInput(channel: SoundChannel, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.audio.set(channel, input.valueAsNumber);
+  }
+
+  protected syncAllInputs(): void {
+    // Check if any input DOM values differ from the signal
+    // and sync them
+    const inputs = document.querySelectorAll<HTMLInputElement>('[data-channel]');
+    for (const input of inputs) {
+      const channel = input.getAttribute('data-channel') as SoundChannel;
+      if (!channel) continue;
+
+      const domValue = input.valueAsNumber;
+      if (domValue !== this.audio.levels()[channel]) {
+        this.audio.set(channel, domValue);
+      }
+    }
   }
 
   protected close(event: Event, menu: HTMLDetailsElement, trigger: HTMLElement): void {
