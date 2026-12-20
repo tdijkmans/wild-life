@@ -126,12 +126,18 @@ Open `http://localhost:4200/`. Current routes are `/`, `/ecosystem`,
 `/synchrony`, `/reef`, `/microbial-commons`, `/neuroplasticity`,
 `/morphogenesis`, `/chromatic-commons`, `/island-evolution`, `/vascular-garden`, `/pollen-paths`, `/night-chorus`, `/silver-shoals`, `/membrane-tide`, `/osmotic-glass`, `/mitotic-bloom`, `/hyphal-network` and `/flagellar-drift`.
 
-**Optional procedural sound:** all twenty-one worlds offer distinct, quiet,
-ethereal synthesized ambience and event sounds such as bubbles, air sweeps,
-clicks, crackles and stylized animal calls. Simulation events are spaced and
-repeated events are grouped. Tool sounds respond at the pointer.
-Audio is muted by default and starts only after the visitor explicitly enables
-Sound (or presses M); it follows pause, hidden-tab and component teardown.
+**Optional sound:** all twenty-one worlds combine quiet, locally synthesized
+textures with bundled field recordings. Air, granular movement and resonances
+follow each world's activity and stereo position. Rain, leaves, wings, water,
+calls and microscopic events have distinct material signatures; pointer drags
+shape a continuous filtered texture. Recorded accents supplement the procedural
+signature with bounded levels and matching pitch variation.
+
+The Mix panel independently controls overall volume, ambience, world events and
+interactions. Mix preferences persist, but sound always starts muted until the
+visitor enables Sound (or presses M). Pause, hidden tabs and teardown stop active
+accents; brief event deadlines prevent sounds trailing far behind visible events.
+See [sound design and validation](docs/sound-design.md) for the playback contract.
 
 Add new worlds as feature folders and register them **once** in
 [`src/app/simulations/simulation-catalog.ts`](src/app/simulations/simulation-catalog.ts).

@@ -78,3 +78,17 @@ export async function decodeFieldAsset(
   }
   return undefined;
 }
+
+/** Match short recordings to the quiet synthesized accents, with a peak ceiling. */
+export function fieldRecordingTrim(buffer: AudioBuffer): number {
+  let energy = 0;
+  let peak = 0;
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    for (const sample of buffer.getChannelData(channel)) {
+      energy += sample * sample;
+      peak = Math.max(peak, Math.abs(sample));
+    }
+  }
+  const rms = Math.sqrt(energy / Math.max(1, buffer.length * buffer.numberOfChannels));
+  return rms > 0 ? Math.min(4, 0.08 / rms, 0.6 / peak) : 0;
+}

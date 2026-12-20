@@ -118,7 +118,7 @@ export const eventSounds: Record<
   readonly [family: readonly FoleyLayer[], root: number, stretch: number, level: number]
 > = {
   alarm: [families.trill, 540, 0.64, 0.83],
-  calf: [families.organic, 285, 1.05, 0.85],
+  calf: [families.call, 245, 0.8, 0.65],
   wood: [families.wood, 163, 1.5, 0.78],
   leaf: [families.fiber, 460, 0.78, 0.83],
   wingbeat: [families.wing, 300, 1.1, 0.88],
@@ -207,7 +207,7 @@ export const eventSounds: Record<
   'pollen-transfer': [families.click, 920, 0.57, 0.68],
   'paired-call': [families.call, 320, 0.76, 0.77],
   'wing-flutter': [families.wing, 330, 0.9, 0.86],
-  'hoof-fall': [families.crackle, 260, 1.08, 0.74],
+  'hoof-fall': [families.wood, 118, 0.38, 0.65],
   'food-contact': [families.crackle, 620, 0.55, 0.52],
 };
 
@@ -238,8 +238,35 @@ const backgroundDetails = new Set<CueKind>([
   'cross-pollen',
   'hyphal-growth',
 ]);
-const MIN_EVENT_SPACING = 0.8;
-const EVENT_LIFETIME = 2.4;
+const MIN_EVENT_SPACING = 0.3;
+
+// Audible time, independent of simulation speed. Never replay a visual event seconds later.
+function eventLifetime(kind: CueKind): number {
+  return closeEvents.has(kind) ? 0.12 : landmarks.has(kind) ? 0.2 : 0.4;
+}
+
+/** Tactile details stay close; environmental motion and calls can use more room. */
+export function cueRoomSend(kind: CueKind): number {
+  if (
+    [
+      'wingbeat',
+      'wing-flutter',
+      'hoof-fall',
+      'footsteps',
+      'tack',
+      'snap',
+      'select',
+      'nerve-spike',
+      'pore-crossing',
+      'tracer-transit',
+      'food-contact',
+    ].includes(kind)
+  )
+    return 0.12;
+  if (['flow', 'bubble', 'water-transit', 'low-call', 'high-call', 'paired-call'].includes(kind))
+    return 0.7;
+  return 0.35;
+}
 const MAX_PENDING = 12;
 
 /** Keep different events audible and fold repeated events of the same kind into one accent. */
@@ -253,7 +280,7 @@ export class WorldFoleyQueue {
 
   add(event: AudibleEvent, now: number): void {
     const previous = this.pending.get(event.kind);
-    if (previous && now - previous.first <= EVENT_LIFETIME) {
+    if (previous && now - previous.first <= eventLifetime(event.kind)) {
       previous.count++;
       if (event.strength > previous.event.strength) previous.event = event;
       return;
@@ -271,13 +298,13 @@ export class WorldFoleyQueue {
     // accumulate as one accent, while tightly related cues can still follow each other.
     for (const important of [true, false]) {
       for (const [kind, { event, first, count }] of this.pending) {
-        if (now - first > EVENT_LIFETIME) {
+        if (now - first > eventLifetime(kind)) {
           this.pending.delete(kind);
           continue;
         }
         const close = closeEvents.has(kind);
         if ((close || landmarks.has(kind)) !== important) continue;
-        const spacing = close ? 0.05 : important ? 0.35 : MIN_EVENT_SPACING;
+        const spacing = close ? 0.05 : important ? 0.08 : MIN_EVENT_SPACING;
         const repeat = close ? 0.34 : backgroundDetails.has(kind) ? 3.4 : important ? 1.15 : 2;
         if (now - this.last < spacing || now - (this.lastByKind.get(kind) ?? -Infinity) < repeat)
           continue;

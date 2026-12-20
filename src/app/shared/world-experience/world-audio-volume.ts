@@ -1,6 +1,11 @@
 import { Injectable, signal } from '@angular/core';
 
-export const DEFAULT_SOUND_LEVELS = { master: 75, ambience: 38, events: 82 } as const;
+export const DEFAULT_SOUND_LEVELS = {
+  master: 75,
+  ambience: 38,
+  events: 82,
+  interactions: 82,
+} as const;
 export type SoundChannel = keyof typeof DEFAULT_SOUND_LEVELS;
 export type SoundLevels = Readonly<Record<SoundChannel, number>>;
 
@@ -8,6 +13,7 @@ const STORAGE_KEYS: Record<SoundChannel, string> = {
   master: 'wild-life:volume',
   ambience: 'wild-life:ambience-volume',
   events: 'wild-life:events-volume',
+  interactions: 'wild-life:interactions-volume',
 };
 
 function loadLevel(channel: SoundChannel): number {
@@ -27,6 +33,7 @@ export class WorldAudioVolume {
     master: loadLevel('master'),
     ambience: loadLevel('ambience'),
     events: loadLevel('events'),
+    interactions: loadLevel('interactions'),
   });
   readonly levels = this.current.asReadonly();
 

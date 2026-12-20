@@ -115,7 +115,8 @@ export class WorldSoundSettingsComponent {
   protected readonly channels: readonly { id: SoundChannel; label: string }[] = [
     { id: 'master', label: 'Sound volume' },
     { id: 'ambience', label: 'Ambience' },
-    { id: 'events', label: 'Events and interactions' },
+    { id: 'events', label: 'World events' },
+    { id: 'interactions', label: 'Interactions' },
   ];
 
   protected setLevel(channel: SoundChannel, event: Event): void {

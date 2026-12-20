@@ -7,7 +7,7 @@ export function createAudioSpace(
   room: number,
 ): void {
   const reverb = context.createConvolver();
-  const duration = 1.1 + room * 1.15;
+  const duration = 0.25 + room * 0.55;
   const impulse = context.createBuffer(
     2,
     Math.ceil(context.sampleRate * duration),
@@ -26,7 +26,7 @@ export function createAudioSpace(
   }
   reverb.buffer = impulse;
   const wet = context.createGain();
-  wet.gain.value = 0.56;
+  wet.gain.value = 0.32;
   input.connect(reverb).connect(wet).connect(output);
 
   // Two slowly moving, filtered reflections create width and pitch drift.
@@ -39,7 +39,7 @@ export function createAudioSpace(
     const drift = context.createOscillator();
     drift.frequency.value = rate;
     const depth = context.createGain();
-    depth.gain.value = 0.008;
+    depth.gain.value = 0.002;
     drift.connect(depth).connect(delay.delayTime);
     drift.start();
     const color = context.createBiquadFilter();
@@ -49,7 +49,7 @@ export function createAudioSpace(
     const pan = context.createStereoPanner();
     pan.pan.value = position;
     const level = context.createGain();
-    level.gain.value = 0.18;
+    level.gain.value = 0.06;
     input.connect(delay).connect(color).connect(pan).connect(level).connect(output);
   }
 }

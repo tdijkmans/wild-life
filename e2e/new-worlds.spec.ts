@@ -307,16 +307,19 @@ test('global sound settings persist and independently control the real audio mix
   const settings = header.getByLabel('Sound settings');
   const master = header.getByRole('slider', { name: 'Sound volume' });
   const ambience = header.getByRole('slider', { name: 'Ambience' });
-  const events = header.getByRole('slider', { name: 'Events and interactions' });
+  const events = header.getByRole('slider', { name: 'World events' });
+  const interactions = header.getByRole('slider', { name: 'Interactions', exact: true });
 
   await page.goto('/');
   await settings.click();
   await expect(master).toHaveValue('75');
   await expect(ambience).toHaveValue('38');
   await expect(events).toHaveValue('82');
+  await expect(interactions).toHaveValue('82');
   await master.press('End');
   await ambience.press('Home');
   await events.press('Home');
+  await interactions.press('Home');
   expect(await rms()).toBe(-1);
 
   await page.goto('/membrane-tide');
@@ -330,11 +333,18 @@ test('global sound settings persist and independently control the real audio mix
   await expect.poll(rms).toBeGreaterThanOrEqual(0);
   await expect.poll(rms).toBeLessThan(0.0003);
 
-  await events.press('End');
+  // Pointer feedback remains audible with autonomous events muted.
+  await interactions.press('End');
   await page.getByRole('button', { name: 'Pebble', exact: true }).click();
   await page.locator('canvas.world-canvas').click();
   await expect.poll(rms, { intervals: [25, 35, 50] }).toBeGreaterThan(0.002);
 
+  await interactions.press('Home');
+  await expect.poll(rms).toBeLessThan(0.0003);
+  // The delayed physical impact uses the separate event channel.
+  await events.press('End');
+  await page.locator('canvas.world-canvas').click();
+  await expect.poll(rms, { intervals: [25, 35, 50] }).toBeGreaterThan(0.002);
   await events.press('Home');
   await expect.poll(rms).toBeLessThan(0.0003);
   await ambience.press('End');
@@ -391,6 +401,18 @@ for (const world of [...newWorlds, { title: 'Predator–Prey Evolution', path: '
       });
       const NativeAudioContext = window.AudioContext;
       window.AudioContext = class extends NativeAudioContext {
+        override createBufferSource() {
+          const source = super.createBufferSource();
+          const start = source.start.bind(source);
+          source.start = (...args) => {
+            if (inCanvasPress) {
+              const data = document.documentElement.dataset;
+              data['gestureVoices'] = (data['gestureVoices'] ?? '') + 'buffer ';
+            }
+            return start(...args);
+          };
+          return source;
+        }
         override createOscillator() {
           const oscillator = super.createOscillator();
           const start = oscillator.start.bind(oscillator);
@@ -426,7 +448,12 @@ for (const world of [...newWorlds, { title: 'Predator–Prey Evolution', path: '
     await expect(sound).toHaveAttribute('aria-pressed', 'true');
     await canvas.click();
     await expect(count).toHaveAttribute('data-gesture-starts', '1');
-    await expect(count).toHaveAttribute('data-gesture-voices', 'sine sine ');
+    await expect(count).toHaveAttribute('data-gesture-voices', /buffer|sine|custom/);
+    // Rain and nutrient scatter must retain their material textures, not generic tones.
+    if (['/canopy', '/hyphal-network', '/microbial-commons'].includes(world.path)) {
+      await expect(count).toHaveAttribute('data-gesture-voices', /buffer/);
+      await expect(count).not.toHaveAttribute('data-gesture-voices', /sine/);
+    }
     await sound.click();
     await expect(sound).toHaveAttribute('aria-pressed', 'false');
     await canvas.click();
