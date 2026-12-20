@@ -46,4 +46,30 @@ describe(WorldFoleyQueue.name, () => {
     queue.clear();
     expect(queue.next(2)).toBeUndefined();
   });
+
+  it('keeps pending event pressure bounded during dense bursts', () => {
+    const queue = new WorldFoleyQueue();
+    const kinds = [
+      'rain',
+      'growth',
+      'rustle',
+      'bubble',
+      'shimmer',
+      'bloom',
+      'flow',
+      'pulse',
+      'chorus',
+      'hush',
+      'reef',
+      'bleach',
+      'graze',
+      'exchange',
+      'seed-set',
+    ] as const;
+    for (const kind of kinds) queue.add({ kind, strength: 0.45 }, 0);
+    const pending = (queue as unknown as { pending: Map<string, unknown> }).pending;
+    expect(pending.size).toBe(12);
+    expect(pending.has('rain')).toBe(false);
+    expect(pending.has('seed-set')).toBe(true);
+  });
 });
