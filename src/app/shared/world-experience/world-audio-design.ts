@@ -10,6 +10,201 @@ type Layer = readonly [
 ];
 type ToolSound = CueKind | readonly [attack: CueKind, dragHz: number];
 
+export interface AudioIdentity {
+  readonly texture: string;
+  readonly spectrum: string;
+  readonly rhythm: string;
+  readonly semantic: string;
+  readonly recording: string;
+  readonly procedural: string;
+  readonly microscopicSonification?: true;
+}
+
+/**
+ * Profile matrix for non-musical world identities.
+ * Microscopic worlds use artistic sonification, not claims of measured acoustics.
+ */
+export const audioIdentityMatrix: Readonly<Record<WorldSoundProfile, AudioIdentity>> = {
+  ecosystem: {
+    texture: 'Air hiss with rough herbivore grain',
+    spectrum: 'Low-mid body with bright grazing edge',
+    rhythm: 'Uneven foraging swells around chase accents',
+    semantic: 'Bloom/current/heat/cold/inspect map to scatter/leaf/airy/descend/select',
+    recording: 'Open-air bed with optional brush accents after opt-in',
+    procedural: 'Breath-like modulation and localized prey-catch style cues',
+  },
+  sky: {
+    texture: 'Broad wind wash with fast flutter granules',
+    spectrum: 'High airy shelf with mid-wing rasp',
+    rhythm: 'Swarming wing pulses with intermittent thermal rises',
+    semantic: 'Wind/thermal/calm map to flow/thermal/soften',
+    recording: 'Open-air bed with wing-rush and wing-flutter variants',
+    procedural: 'Swarm modulation and directional flock landmarks',
+  },
+  meadow: {
+    texture: 'Dry grass rustle over warm air bloom',
+    spectrum: 'Low stem friction plus soft upper sheen',
+    rhythm: 'Pasture pressure breathes with perimeter alarms',
+    semantic: 'Pasture/scent/breeze map to leaf/soften/leaf-drag',
+    recording: 'Undergrowth bed with close brush fallback cues',
+    procedural: 'Pulse-shaped contour with ring-defense landmarks',
+  },
+  forest: {
+    texture: 'Filtered canopy air and bark dust',
+    spectrum: 'Mid air body with high leaf crackle and low trunk hum',
+    rhythm: 'Slow growth swells punctuated by branch impacts',
+    semantic: 'Rain/sunlight/wildflowers map to rain/airy/scatter',
+    recording: 'Undergrowth bed and brush accents after consent',
+    procedural: 'Flutter motion with wood/leaf event layering',
+  },
+  abyss: {
+    texture: 'Deep water pressure and soft particulate drift',
+    spectrum: 'Sub-bass floor with muted mid shimmer',
+    rhythm: 'Tidal breathing with delayed bubble bursts',
+    semantic: 'Current/upwelling/light map to flow/bubble/shimmer',
+    recording: 'Abyss bed with bubble/pebble/splash toolkit',
+    procedural: 'Long-tide modulation and bloom shimmer cues',
+  },
+  twilight: {
+    texture: 'Night air veil with crisp firefly flicker',
+    spectrum: 'Thin high band over low dusk body',
+    rhythm: 'Fast coupled flashes with occasional hush releases',
+    semantic: 'Warmth/breeze/shade map to pulse/flow/soften',
+    recording: 'Undergrowth bed with brush fallback if clips fail',
+    procedural: 'Flutter motion and synchrony pulse landmarks',
+  },
+  reef: {
+    texture: 'Reef wash with coral grain and fish nibble grit',
+    spectrum: 'Mid water band with bright crest and low reef bloom',
+    rhythm: 'Rolling tide punctuated by graze and bleach contrasts',
+    semantic: 'Cool/nutrients/current map to descend/fizz/flow',
+    recording: 'Shallows bed plus bubble/pebble/splash accents',
+    procedural: 'Tidal modulation with reef and bleach contrast cues',
+  },
+  microbial: {
+    texture: 'Microscopic fizz cloud with cellular grit',
+    spectrum: 'Concentrated low-mid pulse and hiss fringe',
+    rhythm: 'Dense swarm chatter with exchange bursts',
+    semantic: 'Nutrients/oxygen/buffer map to dose/fizz/soften',
+    recording: 'Abyss bed as artistic substrate under subtle clips',
+    procedural: 'Swarm modulation and exchange/division landmarks',
+    microscopicSonification: true,
+  },
+  neural: {
+    texture: 'Electrostatic grain over soft resonant membrane',
+    spectrum: 'High crackle crown with narrow low anchor',
+    rhythm: 'Irregular spike trains and recovery lulls',
+    semantic: 'Stimulus/nourish/quiet map to nerve-spike/airy/soften',
+    recording: 'Open-air bed filtered to low warmth after opt-in',
+    procedural: 'Fluttered modulation with circuit join/release cues',
+    microscopicSonification: true,
+  },
+  tissue: {
+    texture: 'Bilayer hum with diffuse growth mist',
+    spectrum: 'Dual low tones and muted airy center',
+    rhythm: 'Slow breathing envelopes and occasional commit pulses',
+    semantic: 'Growth/inhibit/renew map to swell/descend/airy',
+    recording: 'Abyss bed for soft body-bed fallback',
+    procedural: 'Breath motion with fate-commit and apoptosis markers',
+    microscopicSonification: true,
+  },
+  chromatic: {
+    texture: 'Four-lane tonal weave with cell-grain spark',
+    spectrum: 'Stacked low harmonics plus mid hiss ring',
+    rhythm: 'Swarm drift with boundary-crossing flares',
+    semantic: 'Nutrients/mix/haven map to fizz/flow/soften',
+    recording: 'Shallows bed under procedural color-pop accents',
+    procedural: 'Multi-voice swarm modulation and division cues',
+    microscopicSonification: true,
+  },
+  islands: {
+    texture: 'Open-air cross-current with split-island grains',
+    spectrum: 'Wide stereo mids with shared low bridge tone',
+    rhythm: 'Long tidal arcs with episodic passage changes',
+    semantic: 'Bridge/isolate/rain map to passage-open/passage-close/rain',
+    recording: 'Open-air bed with optional wing accents',
+    procedural: 'Tidal motion and migration/passage landmarks',
+  },
+  vascular: {
+    texture: 'Perfusion murmur and restrained vessel tone',
+    spectrum: 'Low pressure tone with airy capillary layer',
+    rhythm: 'Pulse-like surges and gradual rest decay',
+    semantic: 'Demand/oxygen/rest map to swell/airy/soften',
+    recording: 'Abyss bed used as soft perfusion floor',
+    procedural: 'Tide modulation with blood-flow transit cues',
+    microscopicSonification: true,
+  },
+  pollen: {
+    texture: 'Meadow air sparkle and vibrating filament tone',
+    spectrum: 'Bright upper veil over focused low tone',
+    rhythm: 'Pollinator bursts with intermittent rainfall resets',
+    semantic: 'Sunlight/rain map to airy/rain',
+    recording: 'Undergrowth bed with brush and wing procedural overlays',
+    procedural: 'Swarm modulation with cross-pollen landmarks',
+  },
+  pond: {
+    texture: 'Still-water hush with soft call grain',
+    spectrum: 'Rounded mids with restrained high ripples',
+    rhythm: 'Alternating call windows and quiet gaps',
+    semantic: 'Warmth/shade map to airy/soften',
+    recording: 'Undergrowth bed with brush fallback cues',
+    procedural: 'Breath motion with paired low/high call events',
+  },
+  estuary: {
+    texture: 'Brackish current braid and silt granulation',
+    spectrum: 'Broad low-mid flow with split channel highs',
+    rhythm: 'Slow confluence swings and hatch punctuations',
+    semantic: 'Current/shelter map to flow/soften-drag',
+    recording: 'Shallows bed with bubble/pebble/splash option set',
+    procedural: 'Tidal modulation with hybrid-hatch markers',
+  },
+  membrane: {
+    texture: 'Viscous film wash and elastic membrane tone',
+    spectrum: 'Muted mids with rounded low resonance',
+    rhythm: 'Breathing drift interrupted by rupture/seal toggles',
+    semantic: 'Swirl/pebble map to flow-drag/membrane-release',
+    recording: 'Shallows bed with tactile pebble clip support',
+    procedural: 'Breath motion with membrane seal/rupture cues',
+    microscopicSonification: true,
+  },
+  osmotic: {
+    texture: 'Two-chamber air wash and selective pore tone',
+    spectrum: 'Binaural mid bands around a glassy center tone',
+    rhythm: 'Rapid tracer ticks with pressure-settle tails',
+    semantic: 'Stir/solute map to fiber-drag/dose',
+    recording: 'Shallows bed plus splash/bubble clip palette',
+    procedural: 'Flutter modulation with tracer and pore-crossing cues',
+    microscopicSonification: true,
+  },
+  mitotic: {
+    texture: 'Culture-bed breeze and mitotic spindle tone',
+    spectrum: 'Soft mid air with bright phase clicks',
+    rhythm: 'Cycle-aligned phase clusters and cytokinesis snaps',
+    semantic: 'Focus/nutrients/shade map to select/fizz/soften',
+    recording: 'Abyss bed under procedural phase accents',
+    procedural: 'Pulse modulation with prophase-through-pinch events',
+    microscopicSonification: true,
+  },
+  hyphal: {
+    texture: 'Soil moisture hum and mycelial grain trails',
+    spectrum: 'Low earthy layer with porous high filaments',
+    rhythm: 'Branch-fusion landmarks over slow transport tide',
+    semantic: 'Food/mist map to scatter/rain',
+    recording: 'Undergrowth bed with brush support clips',
+    procedural: 'Tidal modulation with branch, growth, and fusion cues',
+    microscopicSonification: true,
+  },
+  flagellar: {
+    texture: 'Motile grain churn and propulsion drone',
+    spectrum: 'Dual high turbulence bands over low rotor tone',
+    rhythm: 'Persistent swim flutter with mating bursts',
+    semantic: 'Food/eddy map to bubble/flow-drag',
+    recording: 'Shallows bed with bubble/pebble/splash reinforcement',
+    procedural: 'Swarm modulation with propulsor-change landmarks',
+    microscopicSonification: true,
+  },
+};
+
 /**
  * Noise and resonant layers are synthesized locally, with optional amplitude modulation
  * for wingbeats, ripples and swimming strokes. Scene observations drive each layer.

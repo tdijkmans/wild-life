@@ -211,6 +211,18 @@ export const eventSounds: Record<
   'food-contact': [families.crackle, 620, 0.55, 0.52],
 };
 
+/**
+ * High-frequency cues can rotate through close semantic neighbors to avoid
+ * repetitive textures while preserving model event meanings.
+ */
+export const frequentCueVariants: Partial<Record<CueKind, readonly CueKind[]>> = {
+  bubble: ['bubble', 'water-transit', 'reef'],
+  flow: ['flow', 'flow-settle'],
+  rustle: ['rustle', 'leaf', 'food-contact'],
+  pulse: ['pulse', 'tack', 'select'],
+  fizz: ['fizz', 'bubble'],
+};
+
 const landmarks = new Set<CueKind>([
   'prey-catch',
   'hyphal-branch',
