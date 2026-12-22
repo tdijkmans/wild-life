@@ -129,7 +129,9 @@ Open `http://localhost:4200/`. Current routes are `/`, `/ecosystem`,
 **Optional procedural sound:** all twenty-one worlds offer distinct, quiet,
 ethereal synthesized ambience and event sounds such as bubbles, air sweeps,
 clicks, crackles and stylized animal calls. Simulation events are spaced and
-repeated events are grouped. Tool sounds respond at the pointer.
+repeated events are grouped. Priority-safe queues and bounded voices keep dense
+activity comfortable, with reproducible, non-repeating audio-only variations.
+Tool sounds respond at the pointer.
 Audio is muted by default and starts only after the visitor explicitly enables
 Sound (or presses M); it follows pause, hidden-tab and component teardown.
 

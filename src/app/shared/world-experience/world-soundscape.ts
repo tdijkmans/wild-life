@@ -1,10 +1,6 @@
 import { SeededRandom } from '../simulation/seeded-random';
 import { audioDesign, toolSound } from './world-audio-design';
-import {
-  DEFAULT_SOUND_LEVELS,
-  normalizeSoundLevels,
-  type SoundLevels,
-} from './world-audio-volume';
+import { DEFAULT_SOUND_LEVELS, normalizeSoundLevels, type SoundLevels } from './world-audio-volume';
 import {
   createAudioSpace,
   createEvolvingTexture,
@@ -485,10 +481,7 @@ export class WorldSoundscape {
     depthGain.gain.value = mapping.gain;
     if (event.depthTo !== undefined) {
       const destination = mapCueSpatialPosition(event.panTo, event.depthTo);
-      filter.frequency.setValueAtTime(
-        clamp(mapping.lowpass * filterVariation, 200, 18000),
-        now,
-      );
+      filter.frequency.setValueAtTime(clamp(mapping.lowpass * filterVariation, 200, 18000), now);
       filter.frequency.linearRampToValueAtTime(
         clamp(destination.lowpass * filterVariation, 200, 18000),
         now + 0.28,
@@ -658,10 +651,7 @@ export class WorldSoundscape {
     depthGain.gain.value = mapping.gain;
     if (event.depthTo !== undefined) {
       const destination = mapCueSpatialPosition(event.panTo, event.depthTo);
-      filter.frequency.setValueAtTime(
-        clamp(mapping.lowpass * filterVariation, 200, 18000),
-        now,
-      );
+      filter.frequency.setValueAtTime(clamp(mapping.lowpass * filterVariation, 200, 18000), now);
       filter.frequency.linearRampToValueAtTime(
         clamp(destination.lowpass * filterVariation, 200, 18000),
         now + 0.28,
