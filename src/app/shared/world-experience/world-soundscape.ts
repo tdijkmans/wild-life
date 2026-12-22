@@ -322,7 +322,7 @@ export class WorldSoundscape {
       this.addVoice(context, generatedBed, root * 1.503, 'sine', 0.013);
       this.addVoice(context, generatedBed, root * 3.01, 'sine', 0.007);
       const texture = context.createBufferSource();
-      texture.buffer = createEvolvingTexture(context, root, width);
+      texture.buffer = createEvolvingTexture(context, root, width, profile);
       texture.loop = true;
       const textureBed = context.createGain();
       textureBed.gain.value = 0.42;
