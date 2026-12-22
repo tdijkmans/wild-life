@@ -1,4 +1,9 @@
-import { WorldSoundscape, worldOutputGain } from './world-soundscape';
+import {
+  AudioVariation,
+  WorldSoundscape,
+  WorldVoicePool,
+  worldOutputGain,
+} from './world-soundscape';
 import {
   createAudioSpace,
   mapCueSpatialPosition,
@@ -32,6 +37,68 @@ describe('User-controlled procedural soundscape', () => {
       expect(await sound.start('forest')).toBe(false);
     }
     await sound.stop();
+  });
+
+  it('reproduces an audio seed without immediately repeating variants', () => {
+    const first = new AudioVariation(4242);
+    const replay = new AudioVariation(4242);
+    const values = Array.from({ length: 40 }, () => first.variant('bubble'));
+    const replayed = Array.from({ length: 40 }, () => replay.variant('bubble'));
+
+    expect(replayed).toEqual(values);
+    for (let index = 1; index < values.length; index++) {
+      expect(values[index]).not.toBe(values[index - 1]);
+    }
+
+    first.reset();
+    expect(Array.from({ length: 40 }, () => first.variant('bubble'))).toEqual(values);
+  });
+
+  it('caps active voices, evicts routine voices, and cleans them on stop', () => {
+    const pool = new WorldVoicePool(2);
+    const stops: string[] = [];
+    const cleanups: string[] = [];
+    const landmark = pool.add(
+      () => stops.push('landmark'),
+      () => cleanups.push('landmark'),
+      2,
+    );
+    pool.add(
+      () => stops.push('routine'),
+      () => cleanups.push('routine'),
+      0,
+    );
+    pool.add(
+      () => stops.push('close'),
+      () => cleanups.push('close'),
+      1,
+    );
+
+    expect(pool.size).toBe(2);
+    expect(stops).toEqual(['routine']);
+    expect(cleanups).toEqual(['routine']);
+    expect(landmark.active()).toBe(true);
+
+    pool.clear();
+    expect(pool.size).toBe(0);
+    expect(stops).toEqual(['routine', 'landmark', 'close']);
+    expect(cleanups).toEqual(['routine', 'landmark', 'close']);
+  });
+
+  it('releases an ended voice immediately', () => {
+    const pool = new WorldVoicePool(2);
+    let cleaned = 0;
+    const voice = pool.add(
+      () => undefined,
+      () => {
+        cleaned++;
+      },
+    );
+
+    voice.ended();
+    voice.ended();
+    expect(pool.size).toBe(0);
+    expect(cleaned).toBe(1);
   });
 
   it('maps left, right and distant cues to bounded spatial parameters', () => {

@@ -72,4 +72,38 @@ describe(WorldFoleyQueue.name, () => {
     expect(pending.has('rain')).toBe(false);
     expect(pending.has('seed-set')).toBe(true);
   });
+
+  it('protects landmarks and close events from routine cue floods', () => {
+    const queue = new WorldFoleyQueue();
+    const important = [
+      'prey-catch',
+      'hyphal-branch',
+      'hyphal-fusion',
+      'division',
+      'apoptosis',
+      'membrane-seal',
+      'propulsor-change',
+      'hybrid-hatch',
+      'alarm',
+      'calf',
+      'seed-set',
+      'pebble-impact',
+    ] as const;
+    for (const kind of important) queue.add({ kind, strength: 0.5 }, 0);
+    for (const kind of [
+      'rain',
+      'growth',
+      'rustle',
+      'bubble',
+      'shimmer',
+      'bloom',
+      'flow',
+    ] as const) {
+      queue.add({ kind, strength: 0.5 }, 0.01);
+    }
+
+    const pending = (queue as unknown as { pending: Map<string, unknown> }).pending;
+    expect(pending.size).toBe(12);
+    expect([...pending.keys()]).toEqual(important);
+  });
 });
