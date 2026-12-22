@@ -425,7 +425,8 @@ export class WorldSoundscape {
     this.lifecycle = this.lifecycle.then(async () => {
       if (this.context !== context) return;
       try {
-        if (this.desiredActive && context.state === 'suspended') await context.resume();
+        if (this.desiredActive && context.state !== 'running' && context.state !== 'closed')
+          await context.resume();
         else if (!this.desiredActive && context.state === 'running') await context.suspend();
       } catch {
         // An audio device may disappear without affecting the world.
