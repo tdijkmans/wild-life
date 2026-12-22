@@ -1,6 +1,10 @@
 import { SeededRandom } from '../simulation/seeded-random';
 import { audioDesign, toolSound } from './world-audio-design';
-import { DEFAULT_SOUND_LEVELS, type SoundLevels } from './world-audio-volume';
+import {
+  DEFAULT_SOUND_LEVELS,
+  normalizeSoundLevels,
+  type SoundLevels,
+} from './world-audio-volume';
 import {
   createAudioSpace,
   createEvolvingTexture,
@@ -19,6 +23,7 @@ import {
 import {
   eventSounds,
   frequentCueVariants,
+  foleyPriority,
   WorldFoleyQueue,
   type AudibleEvent,
   type CueKind,
@@ -76,6 +81,105 @@ interface Voice {
   gain: GainNode;
 }
 
+export const MAX_ACTIVE_AUDIO_VOICES = 16;
+const AUDIO_VARIATION_SEED = 0xc1a761;
+
+interface ActiveAudioVoice {
+  readonly priority: number;
+  readonly order: number;
+  cancel: () => void;
+}
+
+export interface ManagedAudioVoice {
+  readonly active: () => boolean;
+  readonly ended: () => void;
+}
+
+/** Bounds transient sampled and procedural sources in one priority-aware pool. */
+export class WorldVoicePool {
+  private readonly active = new Set<ActiveAudioVoice>();
+  private nextOrder = 0;
+
+  constructor(private readonly limit = MAX_ACTIVE_AUDIO_VOICES) {}
+
+  get size(): number {
+    return this.active.size;
+  }
+
+  add(stop: () => void, cleanup: () => void, priority = 0): ManagedAudioVoice {
+    let finished = false;
+    const voice: ActiveAudioVoice = {
+      priority,
+      order: this.nextOrder++,
+      cancel: () => {
+        if (finished) return;
+        try {
+          stop();
+        } catch {
+          // A source can already be stopped by the audio engine.
+        }
+        voice.cancel = () => undefined;
+        finished = true;
+        this.active.delete(voice);
+        cleanup();
+      },
+    };
+    this.active.add(voice);
+    if (this.active.size > this.limit) {
+      let evicted: ActiveAudioVoice | undefined;
+      for (const candidate of this.active) {
+        if (
+          !evicted ||
+          candidate.priority < evicted.priority ||
+          (candidate.priority === evicted.priority && candidate.order < evicted.order)
+        ) {
+          evicted = candidate;
+        }
+      }
+      evicted?.cancel();
+    }
+    return {
+      active: () => this.active.has(voice),
+      ended: voice.cancel,
+    };
+  }
+
+  clear(): void {
+    for (const voice of [...this.active]) voice.cancel();
+  }
+}
+
+export class AudioVariation {
+  private random: SeededRandom;
+  private readonly lastVariant = new Map<CueKind, CueKind>();
+
+  constructor(private readonly seed = AUDIO_VARIATION_SEED) {
+    this.random = new SeededRandom(seed);
+  }
+
+  reset(): void {
+    this.random = new SeededRandom(this.seed);
+    this.lastVariant.clear();
+  }
+
+  variant(kind: CueKind): CueKind {
+    const variants = frequentCueVariants[kind];
+    if (!variants?.length) return kind;
+    const previous = this.lastVariant.get(kind);
+    const available =
+      variants.length > 1 && previous
+        ? variants.filter((candidate) => candidate !== previous)
+        : variants;
+    const selected = available[this.random.integer(0, available.length)] ?? kind;
+    this.lastVariant.set(kind, selected);
+    return selected;
+  }
+
+  range(min: number, max: number): number {
+    return this.random.range(min, max);
+  }
+}
+
 function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, Number.isFinite(value) ? value : 0));
 }
@@ -92,8 +196,14 @@ export class WorldSoundscape {
   private eventsVolume?: GainNode;
   private ambienceDuck?: GainNode;
   private textureBed?: GainNode;
+  private textureSource?: AudioBufferSourceNode;
   private generatedBed?: GainNode;
-  private recordedBed?: { gain: GainNode; filter: BiquadFilterNode };
+  private recordedBed?: {
+    source: AudioBufferSourceNode;
+    gain: GainNode;
+    filter: BiquadFilterNode;
+    soften: BiquadFilterNode;
+  };
   private assetLoad?: AbortController;
   private readonly recordings = new Map<FieldAsset, AudioBuffer>();
   private mellowWave?: PeriodicWave;
@@ -101,10 +211,11 @@ export class WorldSoundscape {
   private audioSpace?: AudioSpace;
   private scenePan = 0;
   private readonly foley = new WorldFoleyQueue();
-  private readonly variation = new SeededRandom(0xc1a761);
+  private readonly variation: AudioVariation;
+  private readonly activeVoices = new WorldVoicePool();
   private lastGesture = -Infinity;
   private noise?: AudioBuffer;
-  private readonly layers = new Map<number, SpatialLayer>();
+  private readonly layers = new Map<number, SpatialLayer & { oscillator: OscillatorNode }>();
   private drag?: FlowVoice;
   private dampening?: { pan: number; until: number };
   private readonly voices: Voice[] = [];
@@ -115,13 +226,17 @@ export class WorldSoundscape {
   private phase = 0;
   private lifecycle: Promise<void> = Promise.resolve();
 
+  constructor(audioVariationSeed = AUDIO_VARIATION_SEED) {
+    this.variation = new AudioVariation(audioVariationSeed);
+  }
+
   get enabled(): boolean {
     return !!this.context;
   }
 
   setMix(levels: SoundLevels): void {
-    this.mix = levels;
-    if (!levels.master || !levels.events) this.clearCues();
+    this.mix = normalizeSoundLevels(levels);
+    if (!this.mix.master || !this.mix.events) this.clearCues();
     this.applyMix();
   }
 
@@ -140,6 +255,7 @@ export class WorldSoundscape {
       const context = new AudioContext();
       this.context = context;
       this.profile = profile;
+      this.variation.reset();
       const [root, , , width, , room] = palettes[profile];
       const master = context.createGain();
       master.gain.value = 0;
@@ -192,6 +308,7 @@ export class WorldSoundscape {
       texture.connect(textureBed).connect(generatedBed);
       texture.start();
       this.textureBed = textureBed;
+      this.textureSource = texture;
       const noise = context.createBuffer(1, Math.round(context.sampleRate * 2), context.sampleRate);
       const random = new SeededRandom(0x51ade3);
       const samples = noise.getChannelData(0);
@@ -248,7 +365,8 @@ export class WorldSoundscape {
         const now = context.currentTime;
         gain.gain.setTargetAtTime(level * 0.46, now, 1.4);
         this.generatedBed?.gain.setTargetAtTime(profile === 'abyss' ? 0.52 : 0.39, now, 1.4);
-        this.recordedBed = { gain, filter };
+        this.stopRecordedBed();
+        this.recordedBed = { source, gain, filter, soften };
         source.start(now);
       }),
     );
@@ -259,7 +377,10 @@ export class WorldSoundscape {
       if (material !== 'tone') return;
       const resonance = context.createOscillator();
       resonance.frequency.value = frequency;
-      this.layers.set(index, this.spatialLayer(context, resonance, destination, pan));
+      this.layers.set(index, {
+        ...this.spatialLayer(context, resonance, destination, pan),
+        oscillator: resonance,
+      });
       resonance.start();
     });
   }
@@ -348,6 +469,7 @@ export class WorldSoundscape {
 
   private playGesture(kind: CueKind, event: AudibleEvent, now: number, level: number): void {
     const context = this.context!;
+    const filterVariation = this.variation.range(0.94, 1.06);
     const spatial = context.createStereoPanner();
     const mapping = mapCueSpatialPosition(event.pan, event.depth);
     spatial.pan.value = mapping.pan;
@@ -357,14 +479,20 @@ export class WorldSoundscape {
     }
     const filter = context.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = mapping.lowpass;
+    filter.frequency.value = clamp(mapping.lowpass * filterVariation, 200, 18000);
     filter.Q.value = 0.2;
     const depthGain = context.createGain();
     depthGain.gain.value = mapping.gain;
     if (event.depthTo !== undefined) {
       const destination = mapCueSpatialPosition(event.panTo, event.depthTo);
-      filter.frequency.setValueAtTime(mapping.lowpass, now);
-      filter.frequency.linearRampToValueAtTime(destination.lowpass, now + 0.28);
+      filter.frequency.setValueAtTime(
+        clamp(mapping.lowpass * filterVariation, 200, 18000),
+        now,
+      );
+      filter.frequency.linearRampToValueAtTime(
+        clamp(destination.lowpass * filterVariation, 200, 18000),
+        now + 0.28,
+      );
       depthGain.gain.setValueAtTime(mapping.gain, now);
       depthGain.gain.linearRampToValueAtTime(destination.gain, now + 0.28);
     }
@@ -383,12 +511,21 @@ export class WorldSoundscape {
     const water =
       kind === 'bubble' || kind === 'membrane-release' || kind === 'dose' || kind === 'fizz';
     const root = palettes[this.profile][0] * (water ? 2.5 : 3);
-    const duration = water ? 0.62 : 0.92;
+    const duration = (water ? 0.62 : 0.92) * this.variation.range(0.94, 1.06);
     const strength = Math.sqrt(clamp(event.strength)) * level;
+    let remaining = 2;
+    const complete = () => {
+      if (--remaining === 0) {
+        spatial.disconnect();
+        filter.disconnect();
+        depthGain.disconnect();
+        reverbSend.disconnect();
+      }
+    };
     [1, settling ? 2 : 1.5].forEach((ratio, index) => {
       const voice = context.createOscillator();
       const at = now + index * 0.072;
-      const pitch = root * ratio;
+      const pitch = root * ratio * this.variation.range(0.96, 1.04);
       voice.frequency.setValueAtTime(pitch, at);
       voice.frequency.exponentialRampToValueAtTime(
         pitch * (settling ? 0.85 : water ? 1.16 : 1.046),
@@ -399,22 +536,25 @@ export class WorldSoundscape {
         spatial,
         at,
         duration,
-        strength * (index ? 0.009 : 0.026),
-        index ? 0.19 : 0.115,
+        strength * (index ? 0.009 : 0.026) * this.variation.range(0.95, 1.05),
+        (index ? 0.19 : 0.115) * this.variation.range(0.9, 1.1),
       );
       voice.connect(gain);
+      voice.start(at);
+      const managed = this.activeVoices.add(
+        () => voice.stop(),
+        () => {
+          voice.disconnect();
+          gain.disconnect();
+          complete();
+        },
+        3,
+      );
       voice.onended = () => {
         voice.disconnect();
-        gain.disconnect();
-        if (index === 1) {
-          spatial.disconnect();
-          filter.disconnect();
-          depthGain.disconnect();
-          reverbSend.disconnect();
-        }
+        managed.ended();
       };
-      voice.start(at);
-      voice.stop(at + duration);
+      if (managed.active()) voice.stop(at + duration);
     });
   }
 
@@ -440,6 +580,7 @@ export class WorldSoundscape {
 
   clearCues(): void {
     this.foley.clear();
+    this.activeVoices.clear();
     this.dampening = undefined;
     this.endGesture();
     this.lastGesture = -Infinity;
@@ -480,11 +621,7 @@ export class WorldSoundscape {
     const context = this.context!;
     const bus = this.eventBus!;
     const noise = this.noise!;
-    const variantKinds = frequentCueVariants[event.kind];
-    const kind =
-      variantKinds && variantKinds.length
-        ? variantKinds[this.variation.integer(0, variantKinds.length)]
-        : event.kind;
+    const kind = this.variation.variant(event.kind);
     const [layers, root, stretch, level] = eventSounds[kind];
     const pitch =
       root *
@@ -499,6 +636,10 @@ export class WorldSoundscape {
     }
     const grain = Math.sqrt(palettes[this.profile][1] / 850) * 0.77;
     const gain = 0.061 * level * clamp(event.strength);
+    const durationVariation = this.variation.range(0.94, 1.06);
+    const attackVariation = this.variation.range(0.9, 1.1);
+    const envelopeVariation = this.variation.range(0.95, 1.05);
+    const filterVariation = this.variation.range(0.94, 1.06);
     const spatial = context.createStereoPanner();
     const mapping = mapCueSpatialPosition(
       event.pan ?? this.scenePan + this.variation.range(-0.22, 0.22),
@@ -511,14 +652,20 @@ export class WorldSoundscape {
     }
     const filter = context.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = mapping.lowpass;
+    filter.frequency.value = clamp(mapping.lowpass * filterVariation, 200, 18000);
     filter.Q.value = 0.2;
     const depthGain = context.createGain();
     depthGain.gain.value = mapping.gain;
     if (event.depthTo !== undefined) {
       const destination = mapCueSpatialPosition(event.panTo, event.depthTo);
-      filter.frequency.setValueAtTime(mapping.lowpass, now);
-      filter.frequency.linearRampToValueAtTime(destination.lowpass, now + 0.28);
+      filter.frequency.setValueAtTime(
+        clamp(mapping.lowpass * filterVariation, 200, 18000),
+        now,
+      );
+      filter.frequency.linearRampToValueAtTime(
+        clamp(destination.lowpass * filterVariation, 200, 18000),
+        now + 0.28,
+      );
       depthGain.gain.setValueAtTime(mapping.gain, now);
       depthGain.gain.linearRampToValueAtTime(destination.gain, now + 0.28);
     }
@@ -539,31 +686,38 @@ export class WorldSoundscape {
       source.buffer = recording;
       source.playbackRate.value = sample[1] * this.variation.range(0.92, 1.08);
       const envelope = context.createGain();
-      envelope.gain.value = sample[2] * clamp(event.strength) * 0.72;
+      envelope.gain.value = sample[2] * clamp(event.strength) * 0.72 * envelopeVariation;
       source.connect(envelope).connect(spatial);
-      source.onended = () => {
-        source.disconnect();
-        envelope.disconnect();
-        spatial.disconnect();
-        filter.disconnect();
-        depthGain.disconnect();
-        reverbSend.disconnect();
-      };
       source.start(now);
+      const managed = this.activeVoices.add(
+        () => source.stop(),
+        () => {
+          source.disconnect();
+          envelope.disconnect();
+          spatial.disconnect();
+          filter.disconnect();
+          depthGain.disconnect();
+          reverbSend.disconnect();
+        },
+        foleyPriority(event.kind),
+      );
+      source.onended = () => {
+        managed.ended();
+      };
       return;
     }
     let remaining = layers.length;
 
     for (const [type, offset, duration, attack, from, to, amplitude, crest] of layers) {
       const at = now + offset * stretch;
-      const length = duration * stretch * 1.22;
+      const length = duration * stretch * 1.22 * durationVariation;
       const envelope = this.envelope(
         context,
         spatial,
         at,
         length,
-        gain * amplitude * (type === 'noise' ? 0.75 : 1),
-        Math.min(length * 0.72, attack * stretch + 0.012),
+        gain * amplitude * (type === 'noise' ? 0.75 : 1) * envelopeVariation,
+        Math.min(length * 0.72, (attack * stretch + 0.012) * attackVariation),
       );
       const ended = (source: AudioScheduledSourceNode) => {
         source.disconnect();
@@ -586,11 +740,19 @@ export class WorldSoundscape {
         this.sweep(tint.frequency, at, length, from, to, grain, crest);
         burst.connect(tint).connect(envelope);
         burst.start(at, this.variation.range(0, noise.duration));
-        burst.stop(at + length);
+        const managed = this.activeVoices.add(
+          () => burst.stop(),
+          () => {
+            burst.disconnect();
+            tint.disconnect();
+            ended(burst);
+          },
+          foleyPriority(event.kind),
+        );
         burst.onended = () => {
-          tint.disconnect();
-          ended(burst);
+          managed.ended();
         };
+        if (managed.active()) burst.stop(at + length);
       } else {
         const tone = context.createOscillator();
         if (type === 'triangle' && this.mellowWave) tone.setPeriodicWave(this.mellowWave);
@@ -598,8 +760,15 @@ export class WorldSoundscape {
         this.sweep(tone.frequency, at, length, from, to, pitch, crest);
         tone.connect(envelope);
         tone.start(at);
-        tone.stop(at + length);
-        tone.onended = () => ended(tone);
+        const managed = this.activeVoices.add(
+          () => tone.stop(),
+          () => ended(tone),
+          foleyPriority(event.kind),
+        );
+        tone.onended = () => {
+          managed.ended();
+        };
+        if (managed.active()) tone.stop(at + length);
       }
     }
   }
@@ -632,6 +801,55 @@ export class WorldSoundscape {
     envelope.gain.exponentialRampToValueAtTime(0.00001, at + tail);
     envelope.connect(destination);
     return envelope;
+  }
+
+  private stopRecordedBed(): void {
+    const bed = this.recordedBed;
+    this.recordedBed = undefined;
+    if (!bed) return;
+    try {
+      bed.source.stop();
+    } catch {
+      // The recorded bed may already have ended with its context.
+    }
+    bed.source.disconnect();
+    bed.filter.disconnect();
+    bed.soften.disconnect();
+    bed.gain.disconnect();
+  }
+
+  private stopPersistentSources(): void {
+    const stop = (source: AudioScheduledSourceNode) => {
+      try {
+        source.stop();
+      } catch {
+        // Persistent sources are best-effort during teardown.
+      }
+      source.disconnect();
+    };
+    for (const voice of this.voices) {
+      stop(voice.oscillator);
+      voice.gain.disconnect();
+    }
+    this.voices.length = 0;
+    if (this.textureSource) stop(this.textureSource);
+    this.textureSource = undefined;
+    this.textureBed?.disconnect();
+    if (this.drag) {
+      stop(this.drag.oscillator);
+      this.drag.gain.disconnect();
+      this.drag.pan.disconnect();
+      this.drag.filter.disconnect();
+    }
+    this.drag = undefined;
+    for (const layer of this.layers.values()) {
+      stop(layer.oscillator);
+      layer.gain.disconnect();
+      layer.pan.disconnect();
+      layer.filter.disconnect();
+    }
+    this.layers.clear();
+    this.stopRecordedBed();
   }
 
   modulate(nowMs: number, scene: WorldAudioScene = { activity: 0, detail: 0 }): void {
@@ -713,15 +931,16 @@ export class WorldSoundscape {
   async stop(): Promise<void> {
     const context = this.context;
     this.context = undefined;
+    this.assetLoad?.abort();
+    this.assetLoad = undefined;
+    this.clearCues();
+    this.stopPersistentSources();
     this.master = undefined;
     this.ambienceVolume = undefined;
     this.eventsVolume = undefined;
     this.ambienceDuck = undefined;
     this.textureBed = undefined;
-    this.assetLoad?.abort();
-    this.assetLoad = undefined;
     this.recordings.clear();
-    this.recordedBed = undefined;
     this.generatedBed = undefined;
     this.mellowWave = undefined;
     this.eventBus = undefined;
@@ -729,11 +948,7 @@ export class WorldSoundscape {
     this.audioSpace = undefined;
     this.scenePan = 0;
     this.noise = undefined;
-    this.voices.length = 0;
-    this.layers.clear();
-    this.drag = undefined;
     this.lastModulation = -Infinity;
-    this.clearCues();
     if (!context) return;
     try {
       await context.close();

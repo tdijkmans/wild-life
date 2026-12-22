@@ -4,6 +4,23 @@ export const DEFAULT_SOUND_LEVELS = { master: 75, ambience: 38, events: 82 } as 
 export type SoundChannel = keyof typeof DEFAULT_SOUND_LEVELS;
 export type SoundLevels = Readonly<Record<SoundChannel, number>>;
 
+export function normalizeSoundLevels(value: unknown): SoundLevels {
+  const stored =
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Partial<Record<SoundChannel, unknown>>)
+      : {};
+  const channel = (name: SoundChannel): number => {
+    const level = stored[name];
+    if (!Number.isFinite(level)) return DEFAULT_SOUND_LEVELS[name];
+    return Math.max(0, Math.min(100, Math.round(level as number)));
+  };
+  return {
+    master: channel('master'),
+    ambience: channel('ambience'),
+    events: channel('events'),
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorldAudioVolume {
   private readonly current = signal<SoundLevels>(this.loadLevels());
@@ -38,7 +55,7 @@ export class WorldAudioVolume {
     try {
       const saved = localStorage.getItem('wild-life-sound-levels');
       if (saved) {
-        return JSON.parse(saved);
+        return normalizeSoundLevels(JSON.parse(saved));
       }
     } catch (e) {
       console.error('Failed to load sound levels from localStorage', e);
