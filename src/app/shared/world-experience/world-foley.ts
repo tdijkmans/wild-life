@@ -254,6 +254,12 @@ const MIN_EVENT_SPACING = 0.8;
 const EVENT_LIFETIME = 2.4;
 const MAX_PENDING = 12;
 
+export function foleyPriority(kind: CueKind): number {
+  if (landmarks.has(kind)) return 2;
+  if (closeEvents.has(kind)) return 1;
+  return 0;
+}
+
 /** Keep different events audible and fold repeated events of the same kind into one accent. */
 export class WorldFoleyQueue {
   private readonly pending = new Map<
@@ -272,8 +278,25 @@ export class WorldFoleyQueue {
     }
     this.pending.delete(event.kind);
     if (this.pending.size >= MAX_PENDING) {
-      const oldest = this.pending.keys().next();
-      if (!oldest.done) this.pending.delete(oldest.value);
+      let evicted: CueKind | undefined;
+      let evictedPriority = Infinity;
+      let evictedAt = Infinity;
+      for (const [kind, pending] of this.pending) {
+        const priority = foleyPriority(kind);
+        if (
+          priority < evictedPriority ||
+          (priority === evictedPriority && pending.first < evictedAt)
+        ) {
+          evicted = kind;
+          evictedPriority = priority;
+          evictedAt = pending.first;
+        }
+      }
+      if (evicted !== undefined && foleyPriority(event.kind) >= evictedPriority) {
+        this.pending.delete(evicted);
+      } else {
+        return;
+      }
     }
     this.pending.set(event.kind, { event, first: now, count: 1 });
   }
