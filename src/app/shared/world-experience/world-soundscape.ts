@@ -180,6 +180,30 @@ function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, Number.isFinite(value) ? value : 0));
 }
 
+/** Smooth scene observations independently of the simulation and render frame rate. */
+export class AdaptiveAudioScene {
+  private activity = 0;
+  private detail = 0;
+  private busy = false;
+
+  update(activity: number, detail: number, elapsed: number) {
+    const dt = clamp(elapsed, 0, 1);
+    const target = clamp(activity);
+    const detailTarget = clamp(detail);
+    this.activity += (target - this.activity) * (1 - Math.exp(-dt / 1.4));
+    this.detail += (detailTarget - this.detail) * (1 - Math.exp(-dt / 2.2));
+    if (this.activity >= 0.62) this.busy = true;
+    else if (this.activity <= 0.38) this.busy = false;
+    return { activity: this.activity, detail: this.detail, busy: this.busy };
+  }
+
+  reset(): void {
+    this.activity = 0;
+    this.detail = 0;
+    this.busy = false;
+  }
+}
+
 export function worldOutputGain(percent: number): number {
   return 1.2 * (clamp(percent, 0, 100) / 100) ** 2;
 }
@@ -220,6 +244,7 @@ export class WorldSoundscape {
   private mix: SoundLevels = DEFAULT_SOUND_LEVELS;
   private lastModulation = -Infinity;
   private phase = 0;
+  private readonly adaptiveScene = new AdaptiveAudioScene();
   private lifecycle: Promise<void> = Promise.resolve();
 
   constructor(audioVariationSeed = AUDIO_VARIATION_SEED) {
@@ -852,8 +877,11 @@ export class WorldSoundscape {
     if (this.lastModulation === -Infinity) this.phase = (nowMs * 0.00021) % (2 * Math.PI);
     this.lastModulation = now;
     const [root, , rate, , motion] = palettes[this.profile];
-    const activity = clamp(scene.activity);
-    const detail = clamp(scene.detail);
+    const { activity, detail, busy } = this.adaptiveScene.update(
+      scene.activity,
+      scene.detail,
+      elapsed,
+    );
     const pan = clamp(scene.pan ?? 0, -1, 1);
     this.scenePan = pan * 0.58;
     const sceneDepth = normalizeCueDepth(scene.depth);
@@ -888,7 +916,7 @@ export class WorldSoundscape {
           0.6 *
           depthGain *
           (1 - reduction) *
-          clamp(input?.level ?? (index ? detail : 0.55 + activity)),
+          clamp(input?.level ?? (index ? 0.12 + detail * 0.7 : 0.55 + activity * 0.4)),
         now,
         0.41,
       );
@@ -911,7 +939,7 @@ export class WorldSoundscape {
     const [bed, harmonic, glint] = this.voices;
     bed?.gain.gain.setTargetAtTime(0.033 + swell * 0.026 + activity * 0.009, now, 0.62);
     harmonic?.gain.gain.setTargetAtTime(0.01 + detail * 0.018 + swell * 0.01, now, 0.6);
-    glint?.gain.gain.setTargetAtTime(0.006 + activity * (0.011 + brightness * 0.004), now, 0.48);
+    glint?.gain.gain.setTargetAtTime(0.006 + activity * (0.008 + brightness * 0.004) + (busy ? 0.003 : 0), now, 0.48);
     glint?.oscillator.frequency.setTargetAtTime(
       root * 3.01 * (1 + 0.009 * brightness + detail * 0.018),
       now,
@@ -940,6 +968,7 @@ export class WorldSoundscape {
     this.scenePan = 0;
     this.noise = undefined;
     this.lastModulation = -Infinity;
+    this.adaptiveScene.reset();
     if (!context) return;
     try {
       await context.close();
