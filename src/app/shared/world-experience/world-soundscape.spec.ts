@@ -1,4 +1,5 @@
 import {
+  AdaptiveAudioScene,
   AudioVariation,
   WorldSoundscape,
   WorldVoicePool,
@@ -168,5 +169,35 @@ describe('User-controlled procedural soundscape', () => {
     space.dispose();
     expect(stopped).toBe(2);
     expect(disconnected).toBeGreaterThan(0);
+  });
+});
+
+describe('AdaptiveAudioScene', () => {
+  it('smooths abrupt changes and keeps observations bounded', () => {
+    const scene = new AdaptiveAudioScene();
+    const first = scene.update(1, 1, 0.14);
+    expect(first.activity).toBeGreaterThan(0);
+    expect(first.activity).toBeLessThan(0.2);
+    expect(first.detail).toBeLessThan(first.activity);
+    for (let i = 0; i < 30; i++) scene.update(2, 2, 0.2);
+    const settled = scene.update(1, 1, 0.2);
+    expect(settled.activity).toBeGreaterThan(0.9);
+    expect(settled.activity).toBeLessThanOrEqual(1);
+    expect(settled.busy).toBe(true);
+  });
+
+  it('retains the activity state within the hysteresis band and resets cleanly', () => {
+    const scene = new AdaptiveAudioScene();
+    for (let i = 0; i < 20; i++) scene.update(1, 1, 0.5);
+    for (let i = 0; i < 20; i++) scene.update(0.5, 0.5, 0.5);
+    expect(scene.update(0.5, 0.5, 0.5).busy).toBe(true);
+    for (let i = 0; i < 20; i++) scene.update(0, 0, 0.5);
+    expect(scene.update(0, 0, 0.5).busy).toBe(false);
+    scene.reset();
+    expect(scene.update(Number.NaN, Infinity, 0)).toEqual({
+      activity: 0,
+      detail: 0,
+      busy: false,
+    });
   });
 });
