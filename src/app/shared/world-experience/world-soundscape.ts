@@ -939,7 +939,11 @@ export class WorldSoundscape {
     const [bed, harmonic, glint] = this.voices;
     bed?.gain.gain.setTargetAtTime(0.033 + swell * 0.026 + activity * 0.009, now, 0.62);
     harmonic?.gain.gain.setTargetAtTime(0.01 + detail * 0.018 + swell * 0.01, now, 0.6);
-    glint?.gain.gain.setTargetAtTime(0.006 + activity * (0.008 + brightness * 0.004) + (busy ? 0.003 : 0), now, 0.48);
+    glint?.gain.gain.setTargetAtTime(
+      0.006 + activity * (0.008 + brightness * 0.004) + (busy ? 0.003 : 0),
+      now,
+      0.48,
+    );
     glint?.oscillator.frequency.setTargetAtTime(
       root * 3.01 * (1 + 0.009 * brightness + detail * 0.018),
       now,
