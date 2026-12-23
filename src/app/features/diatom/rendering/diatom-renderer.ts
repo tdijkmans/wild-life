@@ -30,14 +30,14 @@ export class DiatomRenderer extends LivingCanvas<DiatomWorld> {
       c.strokeStyle = 'rgba(178, 232, 224, 0.48)';
       c.lineWidth = 0.65;
       for (let i = 0; i < 18; i++) {
-        const angle = i * Math.PI / 9;
+        const angle = (i * Math.PI) / 9;
         if (cell.form === 0) {
           c.beginPath();
           c.moveTo(Math.cos(angle) * r * 0.25, Math.sin(angle) * r * 0.25);
           c.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
           c.stroke();
         } else {
-          const y = (i / 17 * 2 - 1) * height;
+          const y = ((i / 17) * 2 - 1) * height;
           c.beginPath();
           c.moveTo(-width, y);
           c.lineTo(width, y);
