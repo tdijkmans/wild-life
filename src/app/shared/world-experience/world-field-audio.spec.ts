@@ -1,9 +1,9 @@
 import { decodeFieldAsset, fieldAssets, fieldBeds } from './world-field-audio';
 
 describe('World field audio assets', () => {
-  it('keeps per-profile asset lists complete for all twenty-two worlds', () => {
+  it('keeps per-profile asset lists complete for all twenty-three worlds', () => {
     const profiles = Object.keys(fieldBeds);
-    expect(profiles).toHaveLength(22);
+    expect(profiles).toHaveLength(23);
     for (const profile of profiles) {
       const assets = fieldAssets(profile as keyof typeof fieldBeds);
       expect(assets.length).toBeGreaterThan(1);
