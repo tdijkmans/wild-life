@@ -84,8 +84,8 @@ export class DiatomWorld extends LivingWorld {
         const distance = Math.max(0.01, Math.hypot(dx, dy));
         const spacing = previous.size + cell.size;
         const correction = (distance - spacing) * Math.min(1, dt * 2);
-        cell.x = clamp(cell.x + dx / distance * correction, 30, 1170);
-        cell.y = clamp(cell.y + dy / distance * correction, 30, 690);
+        cell.x = clamp(cell.x + (dx / distance) * correction, 30, 1170);
+        cell.y = clamp(cell.y + (dy / distance) * correction, 30, 690);
       }
       tails.set(cell.chain, cell);
     }
@@ -94,10 +94,25 @@ export class DiatomWorld extends LivingWorld {
 
   metrics(): readonly WorldMetric[] {
     return [
-      { label: 'DIATOMS', value: String(this.cells.length), note: 'Living silica-shelled cells', tone: 'mint' },
+      {
+        label: 'DIATOMS',
+        value: String(this.cells.length),
+        note: 'Living silica-shelled cells',
+        tone: 'mint',
+      },
       { label: 'DIVISIONS', value: String(this.divisions), note: 'New daughter cells', tone: 'gold' },
-      { label: 'COLONIES', value: String(new Set(this.cells.filter((cell) => cell.form === 2).map((cell) => cell.chain)).size), note: 'Chain-forming lineages', tone: 'blue' },
-      { label: 'MEAN SIZE', value: (this.cells.reduce((sum, cell) => sum + cell.size, 0) / Math.max(1, this.cells.length)).toFixed(1), note: 'Model units', tone: 'coral' },
+      {
+        label: 'COLONIES',
+        value: String(new Set(this.cells.filter((cell) => cell.form === 2).map((cell) => cell.chain)).size),
+        note: 'Chain-forming lineages',
+        tone: 'blue',
+      },
+      {
+        label: 'MEAN SIZE',
+        value: (this.cells.reduce((sum, cell) => sum + cell.size, 0) / Math.max(1, this.cells.length)).toFixed(1),
+        note: 'Model units',
+        tone: 'coral',
+      },
     ];
   }
 }
