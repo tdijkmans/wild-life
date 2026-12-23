@@ -22,7 +22,7 @@ export interface SimulationDefinition {
   };
 }
 
-export const SIMULATIONS: readonly SimulationDefinition[] = [
+const ALL_SIMULATIONS: readonly SimulationDefinition[] = [
   {
     id: 'ecosystem',
     number: '001',
@@ -284,6 +284,23 @@ export const SIMULATIONS: readonly SimulationDefinition[] = [
     loadComponent: () => import('../features/diatom/diatom').then((m) => m.DiatomComponent),
   },
 ];
+
+// Archived worlds retain their original IDs, numbers and implementation for future restoration.
+const ARCHIVED_IDS = new Set([
+  'morphogenesis',
+  'chromatic-commons',
+  'island-evolution',
+  'vascular-garden',
+  'night-chorus',
+  'silver-shoals',
+  'membrane-tide',
+  'flagellar-drift',
+  'termite',
+  'diatom',
+]);
+
+export const SIMULATIONS = ALL_SIMULATIONS.filter((world) => !ARCHIVED_IDS.has(world.id));
+export const ARCHIVED_SIMULATIONS = ALL_SIMULATIONS.filter((world) => ARCHIVED_IDS.has(world.id));
 
 /** New worlds automatically get lazy-loaded routes from their catalog registration. */
 export function simulationRoutes(definitions: readonly SimulationDefinition[]): Routes {

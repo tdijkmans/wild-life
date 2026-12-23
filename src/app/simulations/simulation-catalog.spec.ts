@@ -54,7 +54,7 @@ describe('Simulation catalog registration', () => {
     expect(featuredSimulation(definitions.slice(0, 1), 0.55, 'first').id).toBe('first');
   });
 
-  it('registers twenty-three distinct living worlds with independent lazy routes', () => {
+  it('registers thirteen distinct living worlds with independent lazy routes', () => {
     const registered = SIMULATIONS.map((world) => ({ id: world.id, path: world.path }));
     expect(registered).toEqual([
       { id: 'ecosystem', path: '/ecosystem' },
@@ -66,22 +66,12 @@ describe('Simulation catalog registration', () => {
       { id: 'reef', path: '/reef' },
       { id: 'microbial-commons', path: '/microbial-commons' },
       { id: 'neuroplasticity', path: '/neuroplasticity' },
-      { id: 'morphogenesis', path: '/morphogenesis' },
-      { id: 'chromatic-commons', path: '/chromatic-commons' },
-      { id: 'island-evolution', path: '/island-evolution' },
-      { id: 'vascular-garden', path: '/vascular-garden' },
       { id: 'pollen-paths', path: '/pollen-paths' },
-      { id: 'night-chorus', path: '/night-chorus' },
-      { id: 'silver-shoals', path: '/silver-shoals' },
-      { id: 'membrane-tide', path: '/membrane-tide' },
       { id: 'osmotic-glass', path: '/osmotic-glass' },
       { id: 'mitotic-bloom', path: '/mitotic-bloom' },
       { id: 'hyphal-network', path: '/hyphal-network' },
-      { id: 'flagellar-drift', path: '/flagellar-drift' },
-      { id: 'termite', path: '/termite' },
-      { id: 'diatom', path: '/diatom' },
     ]);
-    expect(simulationRoutes(SIMULATIONS)).toHaveLength(23);
+    expect(simulationRoutes(SIMULATIONS)).toHaveLength(13);
   });
 
   it('defines a dedicated mix and sound for every shared world tool', async () => {
