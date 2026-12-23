@@ -388,3 +388,10 @@ during the current session. Mix levels reset to defaults on reload. Ambience sta
 lower than event sounds, and briefly
 recedes under individual cues. Slowly evolving resonances and filtered stereo
 reflections add depth to the mix.
+
+## Termite (`/termite`)
+
+Workers excavate adjacent soil cells and carry one pellet at a time. Local trails,
+moisture and load influence movement; supported surface cells receive deposits.
+Air diffuses through open cells and saturated unsupported pellets may slump.
+This is a stylized lattice model, not a validated species-specific simulation.
