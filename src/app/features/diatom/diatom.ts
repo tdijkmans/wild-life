@@ -26,7 +26,8 @@ const DEFINITION: WorldExperienceDefinition = {
     'Daughter cells require silica and one inherits a smaller shell.',
     'Different shell geometries represent centric and pennate forms.',
   ],
-  scientificNote: 'A stylized model of diatom growth and size diminution, not a validated species model.',
+  scientificNote:
+    'A stylized model of diatom growth and size diminution, not a validated species model.',
   createWorld: (seed) => new DiatomWorld(seed),
   createRenderer: (canvas, world) => new DiatomRenderer(canvas, world as DiatomWorld),
   soundScene: (scene) => {
