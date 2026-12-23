@@ -1,5 +1,6 @@
 import { audioDesign, toolSound } from '../shared/world-experience/world-audio-design';
 import {
+  ARCHIVED_SIMULATIONS,
   featuredSimulation,
   simulationRoutes,
   SIMULATIONS,
@@ -72,6 +73,25 @@ describe('Simulation catalog registration', () => {
       { id: 'hyphal-network', path: '/hyphal-network' },
     ]);
     expect(simulationRoutes(SIMULATIONS)).toHaveLength(13);
+  });
+
+  it('keeps ten archived worlds out of active routes', () => {
+    expect(ARCHIVED_SIMULATIONS.map((world) => world.id)).toEqual([
+      'morphogenesis',
+      'chromatic-commons',
+      'island-evolution',
+      'vascular-garden',
+      'night-chorus',
+      'silver-shoals',
+      'membrane-tide',
+      'flagellar-drift',
+      'termite',
+      'diatom',
+    ]);
+    const activePaths = new Set(simulationRoutes(SIMULATIONS).map((route) => route.path));
+    for (const world of ARCHIVED_SIMULATIONS) {
+      expect(activePaths.has(world.path.slice(1))).toBe(false);
+    }
   });
 
   it('defines a dedicated mix and sound for every shared world tool', async () => {
