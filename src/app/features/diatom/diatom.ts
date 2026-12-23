@@ -14,9 +14,24 @@ const DEFINITION: WorldExperienceDefinition = {
   soundProfile: 'diatom',
   seed: 38291,
   tools: [
-    { id: 'light', title: 'Light', symbol: '☼', description: 'Increase local photosynthetic energy.' },
-    { id: 'silica', title: 'Silica', symbol: '◇', description: 'Supply material for new frustules.' },
-    { id: 'nutrient', title: 'Nutrients', symbol: '✶', description: 'Enrich the surrounding water.' },
+    {
+      id: 'light',
+      title: 'Light',
+      symbol: '☼',
+      description: 'Increase local photosynthetic energy.',
+    },
+    {
+      id: 'silica',
+      title: 'Silica',
+      symbol: '◇',
+      description: 'Supply material for new frustules.',
+    },
+    {
+      id: 'nutrient',
+      title: 'Nutrients',
+      symbol: '✶',
+      description: 'Enrich the surrounding water.',
+    },
     { id: 'current', title: 'Current', symbol: '≈', description: 'Increase local drift.' },
   ],
   primaryHistoryLabel: 'Living diatoms',

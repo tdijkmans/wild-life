@@ -100,16 +100,25 @@ export class DiatomWorld extends LivingWorld {
         note: 'Living silica-shelled cells',
         tone: 'mint',
       },
-      { label: 'DIVISIONS', value: String(this.divisions), note: 'New daughter cells', tone: 'gold' },
+      {
+        label: 'DIVISIONS',
+        value: String(this.divisions),
+        note: 'New daughter cells',
+        tone: 'gold',
+      },
       {
         label: 'COLONIES',
-        value: String(new Set(this.cells.filter((cell) => cell.form === 2).map((cell) => cell.chain)).size),
+        value: String(
+          new Set(this.cells.filter((cell) => cell.form === 2).map((cell) => cell.chain)).size,
+        ),
         note: 'Chain-forming lineages',
         tone: 'blue',
       },
       {
         label: 'MEAN SIZE',
-        value: (this.cells.reduce((sum, cell) => sum + cell.size, 0) / Math.max(1, this.cells.length)).toFixed(1),
+        value: (
+          this.cells.reduce((sum, cell) => sum + cell.size, 0) / Math.max(1, this.cells.length)
+        ).toFixed(1),
         note: 'Model units',
         tone: 'coral',
       },
