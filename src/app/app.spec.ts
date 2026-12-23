@@ -15,7 +15,7 @@ describe('WILD LIFE catalogue and routes', () => {
   });
 
   it('registers Predator–Prey Evolution as the featured world with a lazy preview', () => {
-    expect(SIMULATIONS).toHaveLength(23);
+    expect(SIMULATIONS).toHaveLength(13);
     expect(SIMULATIONS.map((entry) => entry.path)).toEqual([
       '/ecosystem',
       '/murmuration',
@@ -26,20 +26,10 @@ describe('WILD LIFE catalogue and routes', () => {
       '/reef',
       '/microbial-commons',
       '/neuroplasticity',
-      '/morphogenesis',
-      '/chromatic-commons',
-      '/island-evolution',
-      '/vascular-garden',
       '/pollen-paths',
-      '/night-chorus',
-      '/silver-shoals',
-      '/membrane-tide',
       '/osmotic-glass',
       '/mitotic-bloom',
       '/hyphal-network',
-      '/flagellar-drift',
-      '/termite',
-      '/diatom',
     ]);
     expect(SIMULATIONS[0].id).toBe('ecosystem');
     expect(SIMULATIONS[0].path).toBe('/ecosystem');

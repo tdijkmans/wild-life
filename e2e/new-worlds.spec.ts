@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
 const newWorlds = [
-  { title: 'Diatom', path: '/diatom', tool: 'Light', metric: 'DIATOMS' },
-  { title: 'Termite', path: '/termite', tool: 'Mist', metric: 'EXCAVATED CELLS' },
   { title: 'Osmotic Glass', path: '/osmotic-glass', tool: 'Stir', metric: 'TRACER CROSSINGS' },
   { title: 'Mitotic Bloom', path: '/mitotic-bloom', tool: 'Focus cell', metric: 'FOCUSED PHASE' },
   {
@@ -11,31 +9,8 @@ const newWorlds = [
     tool: 'Food patch',
     metric: 'CYTOPLASMIC FLOW',
   },
-  { title: 'Flagellar Drift', path: '/flagellar-drift', tool: 'Food bloom', metric: 'SWIMMERS' },
-  { title: 'Membrane Tide', path: '/membrane-tide', tool: 'Swirl', metric: 'SEALED VESICLES' },
   { title: 'Pollen Paths', path: '/pollen-paths', tool: 'Sunlight', metric: 'POLLEN DELIVERIES' },
-  { title: 'Night Chorus', path: '/night-chorus', tool: 'Warmth', metric: 'UNANSWERED SIGNALS' },
-  {
-    title: 'Silver Shoals',
-    path: '/silver-shoals',
-    tool: 'Tidal current',
-    metric: 'HYBRID HATCHES',
-  },
   { title: 'Neuroplasticity', path: '/neuroplasticity', tool: 'Stimulus', metric: 'SYNAPSES' },
-  { title: 'Morphogenesis', path: '/morphogenesis', tool: 'Growth factor', metric: 'PROGENITORS' },
-  {
-    title: 'Chromatic Commons',
-    path: '/chromatic-commons',
-    tool: 'Mixing current',
-    metric: 'LIKE NEIGHBORS',
-  },
-  { title: 'Island Evolution', path: '/island-evolution', tool: 'Passage', metric: 'DIVERGENCE' },
-  {
-    title: 'Vascular Garden',
-    path: '/vascular-garden',
-    tool: 'Metabolic demand',
-    metric: 'OXYGENATION',
-  },
   { title: 'Murmuration', path: '/murmuration', tool: 'Thermal', metric: 'STARLINGS' },
   { title: 'Defensive Herd', path: '/defensive-herd', tool: 'Scent', metric: 'GUARDIANS' },
   { title: 'Canopy', path: '/canopy', tool: 'Rain', metric: 'FOLIAGE' },
@@ -145,7 +120,7 @@ test('a hard reload picks a different featured world with a live preview', async
 test('world footers link directly between both simulation layouts', async ({ page }) => {
   await page.goto('/ecosystem');
   const catalogue = page.getByRole('navigation', { name: 'World catalogue' });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(23);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(13);
   await expect(catalogue.getByRole('link', { name: 'Predator–Prey Evolution' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -153,7 +128,7 @@ test('world footers link directly between both simulation layouts', async ({ pag
   await catalogue.getByRole('link', { name: 'Mitotic Bloom' }).click();
   await expect(page).toHaveURL(/\/mitotic-bloom$/);
   await expect(page.locator('canvas.world-canvas')).toBeInViewport({ ratio: 0.45 });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(23);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(13);
   await expect(catalogue.getByRole('link', { name: 'Mitotic Bloom' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -161,22 +136,6 @@ test('world footers link directly between both simulation layouts', async ({ pag
   await catalogue.getByRole('link', { name: 'Hyphal Network' }).click();
   await expect(page).toHaveURL(/\/hyphal-network$/);
   await expect(page.locator('canvas.world-canvas')).toBeInViewport({ ratio: 0.45 });
-});
-
-test('Membrane Tide drops one pebble per press even if the pointer moves', async ({ page }) => {
-  await page.goto('/membrane-tide');
-  await page.getByRole('button', { name: 'Pebble', exact: true }).click();
-  const canvas = page.locator('canvas.world-canvas');
-  await canvas.scrollIntoViewIfNeeded();
-  const bounds = await canvas.boundingBox();
-  if (!bounds) throw new Error('Expected the membrane surface to be visible');
-  await page.mouse.move(bounds.x + bounds.width * 0.4, bounds.y + bounds.height * 0.4);
-  await page.mouse.down();
-  await page.mouse.move(bounds.x + bounds.width * 0.64, bounds.y + bounds.height * 0.55, {
-    steps: 12,
-  });
-  await page.mouse.up();
-  await expect(page.getByText(/Pebble impacts: 1$/)).toBeVisible();
 });
 
 test('Osmotic Glass adds retained solute only to the chamber that was tapped', async ({ page }) => {
@@ -196,18 +155,10 @@ test('mobile viewport keeps every shared world and environmental controls usable
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of [
     '/neuroplasticity',
-    '/morphogenesis',
-    '/chromatic-commons',
-    '/island-evolution',
-    '/vascular-garden',
     '/pollen-paths',
-    '/night-chorus',
-    '/silver-shoals',
-    '/membrane-tide',
     '/osmotic-glass',
     '/mitotic-bloom',
     '/hyphal-network',
-    '/flagellar-drift',
     '/murmuration',
     '/defensive-herd',
     '/canopy',
@@ -230,18 +181,10 @@ for (const route of [
   '/murmuration',
   '/defensive-herd',
   '/neuroplasticity',
-  '/morphogenesis',
-  '/chromatic-commons',
-  '/island-evolution',
-  '/vascular-garden',
   '/pollen-paths',
-  '/night-chorus',
-  '/silver-shoals',
-  '/membrane-tide',
   '/osmotic-glass',
   '/mitotic-bloom',
   '/hyphal-network',
-  '/flagellar-drift',
   '/canopy',
   '/abyssal-bloom',
   '/synchrony',
@@ -321,7 +264,7 @@ test('global sound settings persist and independently control the real audio mix
   await events.press('Home');
   expect(await rms()).toBe(-1);
 
-  await page.goto('/membrane-tide');
+  await page.goto('/osmotic-glass');
   await settings.click();
   await expect(master).toHaveValue('100');
   await expect(ambience).toHaveValue('0');
@@ -333,7 +276,7 @@ test('global sound settings persist and independently control the real audio mix
   await expect.poll(rms).toBeLessThan(0.0003);
 
   await events.press('End');
-  await page.getByRole('button', { name: 'Pebble', exact: true }).click();
+  await page.getByRole('button', { name: 'Stir', exact: true }).click();
   await page.locator('canvas.world-canvas').click();
   await expect.poll(rms, { intervals: [25, 35, 50] }).toBeGreaterThan(0.002);
 
@@ -440,7 +383,6 @@ for (const world of [...newWorlds, { title: 'Predator–Prey Evolution', path: '
 for (const [route, bed] of [
   ['/abyssal-bloom', 'abyss'],
   ['/murmuration', 'open-air'],
-  ['/membrane-tide', 'shallows'],
 ] as const) {
   test(`${route}: starts its recorded loop after sound opt-in`, async ({ page }) => {
     await page.addInitScript(() => {
