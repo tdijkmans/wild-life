@@ -264,6 +264,16 @@ export const SIMULATIONS: readonly SimulationDefinition[] = [
     loadComponent: () =>
       import('../features/flagellar-drift/flagellar-drift').then((m) => m.FlagellarDriftComponent),
   },
+  {
+    id: 'termite',
+    number: '022',
+    name: 'Termite',
+    description:
+      'Autonomous workers excavate tunnels and build a mound through local interactions.',
+    path: '/termite',
+    tags: ['Stigmergy', 'Architecture', 'Collective behavior'],
+    loadComponent: () => import('../features/termite/termite').then((m) => m.TermiteComponent),
+  },
 ];
 
 /** New worlds automatically get lazy-loaded routes from their catalog registration. */

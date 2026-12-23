@@ -194,6 +194,14 @@ export const audioIdentityMatrix: Readonly<Record<WorldSoundProfile, AudioIdenti
     procedural: 'Tidal modulation with branch, growth, and fusion cues',
     microscopicSonification: true,
   },
+  termite: {
+    texture: 'Dry soil grains and muted excavation rustle',
+    spectrum: 'Low earthy resonance and fine granular detail',
+    rhythm: 'Irregular digging and pellet deposition',
+    semantic: 'Excavation rustle and pellet placement accents',
+    recording: 'Quiet undergrowth substrate with brush accents',
+    procedural: 'Dry granular textures and localized digging cues',
+  },
   flagellar: {
     texture: 'Motile grain churn and propulsion drone',
     spectrum: 'Dual high turbulence bands over low rotor tone',
@@ -371,6 +379,14 @@ export const audioDesign = {
       ['grain', 1870, 0, 0.061, 2],
     ],
     tools: { food: 'scatter', mist: 'rain' },
+  },
+  termite: {
+    layers: [
+      ['air', 410, 0, 0.045],
+      ['grain', 1480, -0.25, 0.09, 2.8],
+      ['grain', 620, 0.25, 0.07, 0.8],
+    ],
+    tools: { mist: 'rain', warmth: 'airy', material: 'scatter', breeze: ['flow', 420] },
   },
   flagellar: {
     layers: [
