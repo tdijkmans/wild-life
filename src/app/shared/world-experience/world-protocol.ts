@@ -28,7 +28,8 @@ export type WorldSoundProfile =
   | 'mitotic'
   | 'hyphal'
   | 'flagellar'
-  | 'termite';
+  | 'termite'
+  | 'diatom';
 
 /** Bounded audio-only observations supplied by each world. */
 export interface WorldAudioScene {

@@ -155,6 +155,7 @@ export const worldTextures: Readonly<Record<WorldSoundProfile, TextureRecipe>> =
   mitotic: ['pulse', 20, 0.3, 1.2, 0.11, 0.3, 119],
   hyphal: ['fiber', 30, 0.7, 2.8, 0.055, 0.28, 120],
   termite: ['fiber', 45, 0.12, 0.7, 0.11, 0.78, 122],
+  diatom: ['elastic', 34, 0.3, 1.8, 0.32, 0.12, 123],
   flagellar: ['rotor', 44, 0.25, 1.3, 0.2, 0.54, 121],
 };
 

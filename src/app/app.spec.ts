@@ -15,7 +15,7 @@ describe('WILD LIFE catalogue and routes', () => {
   });
 
   it('registers Predator–Prey Evolution as the featured world with a lazy preview', () => {
-    expect(SIMULATIONS).toHaveLength(22);
+    expect(SIMULATIONS).toHaveLength(23);
     expect(SIMULATIONS.map((entry) => entry.path)).toEqual([
       '/ecosystem',
       '/murmuration',
@@ -39,6 +39,7 @@ describe('WILD LIFE catalogue and routes', () => {
       '/hyphal-network',
       '/flagellar-drift',
       '/termite',
+      '/diatom',
     ]);
     expect(SIMULATIONS[0].id).toBe('ecosystem');
     expect(SIMULATIONS[0].path).toBe('/ecosystem');

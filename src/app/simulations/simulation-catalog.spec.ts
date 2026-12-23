@@ -54,7 +54,7 @@ describe('Simulation catalog registration', () => {
     expect(featuredSimulation(definitions.slice(0, 1), 0.55, 'first').id).toBe('first');
   });
 
-  it('registers twenty-two distinct living worlds with independent lazy routes', () => {
+  it('registers twenty-three distinct living worlds with independent lazy routes', () => {
     const registered = SIMULATIONS.map((world) => ({ id: world.id, path: world.path }));
     expect(registered).toEqual([
       { id: 'ecosystem', path: '/ecosystem' },
@@ -79,8 +79,9 @@ describe('Simulation catalog registration', () => {
       { id: 'hyphal-network', path: '/hyphal-network' },
       { id: 'flagellar-drift', path: '/flagellar-drift' },
       { id: 'termite', path: '/termite' },
+      { id: 'diatom', path: '/diatom' },
     ]);
-    expect(simulationRoutes(SIMULATIONS)).toHaveLength(22);
+    expect(simulationRoutes(SIMULATIONS)).toHaveLength(23);
   });
 
   it('defines a dedicated mix and sound for every shared world tool', async () => {
