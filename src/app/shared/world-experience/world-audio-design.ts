@@ -194,6 +194,14 @@ export const audioIdentityMatrix: Readonly<Record<WorldSoundProfile, AudioIdenti
     procedural: 'Tidal modulation with branch, growth, and fusion cues',
     microscopicSonification: true,
   },
+  diatom: {
+    texture: 'Fine glass-like suspended particles',
+    spectrum: 'Soft high crystalline partials',
+    rhythm: 'Slow drift and occasional division accents',
+    semantic: 'Light and silica shimmer with division cues',
+    recording: 'Filtered shallow water ambience',
+    procedural: 'Delicate translucent granular tones',
+  },
   flagellar: {
     texture: 'Motile grain churn and propulsion drone',
     spectrum: 'Dual high turbulence bands over low rotor tone',
@@ -371,6 +379,14 @@ export const audioDesign = {
       ['grain', 1870, 0, 0.061, 2],
     ],
     tools: { food: 'scatter', mist: 'rain' },
+  },
+  diatom: {
+    layers: [
+      ['air', 720, 0, 0.045],
+      ['tone', 380, -0.3, 0.035, 0.4],
+      ['grain', 2100, 0.3, 0.045, 1.2],
+    ],
+    tools: { light: 'shimmer', silica: 'tack', nutrient: 'bloom', current: 'flow' },
   },
   flagellar: {
     layers: [

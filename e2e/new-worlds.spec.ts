@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const newWorlds = [
+  { title: 'Diatom', path: '/diatom', tool: 'Light', metric: 'DIATOMS' },
   { title: 'Osmotic Glass', path: '/osmotic-glass', tool: 'Stir', metric: 'TRACER CROSSINGS' },
   { title: 'Mitotic Bloom', path: '/mitotic-bloom', tool: 'Focus cell', metric: 'FOCUSED PHASE' },
   {
