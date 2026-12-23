@@ -102,6 +102,8 @@ of the collection.
 - **020 · Hyphal Network** (`/hyphal-network`) — grow a connected mycelium and follow cytoplasmic flow through septal pores.
 - **021 · Flagellar Drift** (`/flagellar-drift`) — three flagellar forms swim, mate, and pass down evolving propulsion traits.
 
+- **022 · Termite** (`/termite`) — autonomous workers excavate soil and deposit pellets in a growing mound.
+
 **Future concepts — not yet implemented**
 
 - **Living Networks** — slime-mold-inspired networks explore, reinforce useful
