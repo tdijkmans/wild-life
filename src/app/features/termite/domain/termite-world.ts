@@ -75,11 +75,18 @@ export class TermiteWorld extends LivingWorld {
         const solid = this.soil[cell] === 1;
         const y = Math.floor(cell / COLS);
         if (worker.carrying && solid) continue;
+        const supportedDeposit =
+          worker.carrying &&
+          !solid &&
+          y < SURFACE &&
+          this.soil[cell + COLS] === 1 &&
+          !this.workers.some((other) => other !== worker && other.cell === cell);
         const score =
           this.random.next() * 1.4 +
           (cell === worker.previous ? -0.75 : 0) +
           this.trail[cell] * 0.4 +
           (worker.carrying ? (row - y) * 0.7 : (y - row) * 0.23) +
+          (supportedDeposit ? 4 : 0) +
           (!worker.carrying && solid ? 0.2 + this.moisture[cell] * 0.4 : 0);
         if (score > best) {
           best = score;
@@ -87,7 +94,7 @@ export class TermiteWorld extends LivingWorld {
         }
       }
       if (target === worker.cell) continue;
-      const x = (target % COLS + 0.5) * CELL;
+      const x = ((target % COLS) + 0.5) * CELL;
       const y = (Math.floor(target / COLS) + 0.5) * CELL;
       if (this.soil[target]) {
         this.soil[target] = 0;
@@ -119,7 +126,7 @@ export class TermiteWorld extends LivingWorld {
   private updateEnvironment(): void {
     for (let i = 0; i < SIZE; i++) {
       const row = Math.floor(i / COLS);
-      const x = (i % COLS + 0.5) * CELL;
+      const x = ((i % COLS) + 0.5) * CELL;
       const y = (row + 0.5) * CELL;
       this.trail[i] *= 0.985;
       const wet = clamp(this.fieldAt('mist', x, y));
@@ -131,10 +138,12 @@ export class TermiteWorld extends LivingWorld {
         this.nextAir[i] = 1;
       } else {
         const adjacent = this.neighbors(i).filter((cell) => !this.soil[cell]);
-        const average = adjacent.reduce((sum, cell) => sum + this.air[cell], 0) /
-          Math.max(1, adjacent.length);
+        const average =
+          adjacent.reduce((sum, cell) => sum + this.air[cell], 0) / Math.max(1, adjacent.length);
         const breeze = clamp(this.fieldAt('breeze', x, y));
-        this.nextAir[i] = clamp(this.air[i] + (average - this.air[i]) * (0.18 + breeze * 0.2) - 0.002);
+        this.nextAir[i] = clamp(
+          this.air[i] + (average - this.air[i]) * (0.18 + breeze * 0.2) - 0.002,
+        );
       }
     }
     this.air.set(this.nextAir);
@@ -152,10 +161,30 @@ export class TermiteWorld extends LivingWorld {
 
   metrics(): readonly WorldMetric[] {
     return [
-      { label: 'EXCAVATED CELLS', value: String(this.excavations), note: 'Soil removed by workers', tone: 'gold' },
-      { label: 'DEPOSITED PELLETS', value: String(this.deposits), note: 'Material placed above ground', tone: 'mint' },
-      { label: 'WORKERS', value: String(this.workers.length), note: 'Autonomous local decisions', tone: 'blue' },
-      { label: 'EROSION', value: String(this.erosion), note: 'Saturated pellets that slumped', tone: 'coral' },
+      {
+        label: 'EXCAVATED CELLS',
+        value: String(this.excavations),
+        note: 'Soil removed by workers',
+        tone: 'gold',
+      },
+      {
+        label: 'DEPOSITED PELLETS',
+        value: String(this.deposits),
+        note: 'Material placed above ground',
+        tone: 'mint',
+      },
+      {
+        label: 'WORKERS',
+        value: String(this.workers.length),
+        note: 'Autonomous local decisions',
+        tone: 'blue',
+      },
+      {
+        label: 'EROSION',
+        value: String(this.erosion),
+        note: 'Saturated pellets that slumped',
+        tone: 'coral',
+      },
     ];
   }
 }

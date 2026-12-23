@@ -268,7 +268,8 @@ export const SIMULATIONS: readonly SimulationDefinition[] = [
     id: 'termite',
     number: '022',
     name: 'Termite',
-    description: 'Autonomous workers excavate tunnels and build a mound through local interactions.',
+    description:
+      'Autonomous workers excavate tunnels and build a mound through local interactions.',
     path: '/termite',
     tags: ['Stigmergy', 'Architecture', 'Collective behavior'],
     loadComponent: () => import('../features/termite/termite').then((m) => m.TermiteComponent),

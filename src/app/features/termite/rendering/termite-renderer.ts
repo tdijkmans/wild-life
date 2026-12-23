@@ -23,12 +23,15 @@ export class TermiteRenderer extends LivingCanvas<TermiteWorld> {
       this.glow(field.x, field.y, field.radius, field.kind === 'mist' ? 190 : 42, 0.12);
     }
     for (const worker of workers) {
-      const x = (worker.cell % COLS + 0.5) * CELL;
+      const x = ((worker.cell % COLS) + 0.5) * CELL;
       const y = (Math.floor(worker.cell / COLS) + 0.5) * CELL;
-      const angle = worker.previous < 0 ? 0 : Math.atan2(
-        Math.floor(worker.cell / COLS) - Math.floor(worker.previous / COLS),
-        worker.cell % COLS - worker.previous % COLS,
-      );
+      const angle =
+        worker.previous < 0
+          ? 0
+          : Math.atan2(
+              Math.floor(worker.cell / COLS) - Math.floor(worker.previous / COLS),
+              (worker.cell % COLS) - (worker.previous % COLS),
+            );
       c.save();
       c.translate(x, y);
       c.rotate(angle);

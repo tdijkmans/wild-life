@@ -7,8 +7,10 @@ describe('Termite', () => {
     for (let i = 0; i < 3600; i++) world.step(1 / 60);
     expect(world.excavations).toBeGreaterThan(0);
     expect(world.deposits).toBeGreaterThan(0);
-    expect(world.soil.reduce((sum, cell) => sum + cell, 0) +
-      world.workers.filter((worker) => worker.carrying).length).toBe(initial);
+    expect(
+      world.soil.reduce((sum, cell) => sum + cell, 0) +
+        world.workers.filter((worker) => worker.carrying).length,
+    ).toBe(initial);
     expect(world.workers.every((worker) => world.soil[worker.cell] === 0)).toBe(true);
   });
 
