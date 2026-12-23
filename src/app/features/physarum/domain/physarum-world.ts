@@ -59,7 +59,7 @@ export class PhysarumWorld extends LivingWorld {
       n.mass = clamp(n.mass + delta[i] - tick * 0.002, 0, 2);
       for (const f of this.food) {
         if (f.amount <= 0 || Math.hypot(n.x - f.x, n.y - f.y) > 18) continue;
-        if (f.amount === 1) this.cue('birth', 0.3, f.x);
+        if (f.amount === 1) this.cue('bloom', 0.3, f.x);
         const eaten = Math.min(f.amount, tick * 0.025);
         f.amount -= eaten;
         n.mass = clamp(n.mass + eaten * 4, 0, 2);
@@ -106,6 +106,10 @@ export class PhysarumWorld extends LivingWorld {
   }
 
   metrics(): readonly WorldMetric[] {
-    return [];
+    return [
+      { label: 'TISSUE', value: String(this.nodes.length), note: 'Growth sites', tone: 'gold' },
+      { label: 'VEINS', value: String(this.veins.length), note: 'Transport connections', tone: 'mint' },
+      { label: 'FOOD FOUND', value: String(this.food.filter((f) => f.amount < 1).length), note: 'Contacted nutrients', tone: 'blue' },
+    ];
   }
 }
