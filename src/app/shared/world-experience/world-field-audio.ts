@@ -29,6 +29,7 @@ export const fieldBeds: Record<WorldSoundProfile, readonly [Bed, number, number,
   mitotic: ['abyss', 0.94, 635, 0.67],
   hyphal: ['undergrowth', 0.68, 825, 0.72],
   termite: ['undergrowth', 0.62, 680, 0.4],
+  diatom: ['shallows', 0.72, 1450, 0.42],
   flagellar: ['shallows', 1.13, 1100, 0.72],
 };
 
