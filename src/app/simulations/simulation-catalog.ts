@@ -264,6 +264,15 @@ export const SIMULATIONS: readonly SimulationDefinition[] = [
     loadComponent: () =>
       import('../features/flagellar-drift/flagellar-drift').then((m) => m.FlagellarDriftComponent),
   },
+  {
+    id: 'diatom',
+    number: '023',
+    name: 'Diatom',
+    description: 'Silica-shelled algae harvest light and divide in a microscopic garden.',
+    path: '/diatom',
+    tags: ['Diatoms', 'Silica', 'Photosynthesis'],
+    loadComponent: () => import('../features/diatom/diatom').then((m) => m.DiatomComponent),
+  },
 ];
 
 /** New worlds automatically get lazy-loaded routes from their catalog registration. */
