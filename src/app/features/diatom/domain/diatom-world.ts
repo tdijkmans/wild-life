@@ -73,6 +73,22 @@ export class DiatomWorld extends LivingWorld {
         this.losses++;
       }
     }
+    // Chain-forming cells retain flexible links to nearby relatives.
+    const tails = new Map<number, Diatom>();
+    for (const cell of this.cells) {
+      if (cell.form !== 2) continue;
+      const previous = tails.get(cell.chain);
+      if (previous) {
+        const dx = previous.x - cell.x;
+        const dy = previous.y - cell.y;
+        const distance = Math.max(0.01, Math.hypot(dx, dy));
+        const spacing = previous.size + cell.size;
+        const correction = (distance - spacing) * Math.min(1, dt * 2);
+        cell.x = clamp(cell.x + dx / distance * correction, 30, 1170);
+        cell.y = clamp(cell.y + dy / distance * correction, 30, 690);
+      }
+      tails.set(cell.chain, cell);
+    }
     this.sample(this.cells.length, this.divisions);
   }
 
