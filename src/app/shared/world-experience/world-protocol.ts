@@ -29,7 +29,8 @@ export type WorldSoundProfile =
   | 'hyphal'
   | 'flagellar'
   | 'termite'
-  | 'diatom';
+  | 'diatom'
+  | 'crystalline';
 
 /** Bounded audio-only observations supplied by each world. */
 export interface WorldAudioScene {
@@ -122,7 +123,10 @@ export interface WorldAudioCue {
     | 'passage-close'
     | 'migration'
     | 'septum'
-    | 'propulsor-change';
+    | 'propulsor-change'
+    | 'crystal-nucleation'
+    | 'crystal-growth'
+    | 'crystal-dissolve';
   readonly strength: number;
   /** Relative musical pitch and optional destination for travelling cues. */
   readonly pitch?: number;
@@ -158,6 +162,7 @@ export interface WorldCanvasRenderer {
   resize(): void;
   render(nowMs: number): void;
   setWorld(world: InteractiveWorld): void;
+  dispose?(): void;
 }
 
 export interface WorldTool {
@@ -175,6 +180,8 @@ export interface WorldExperienceDefinition {
   readonly description: string;
   readonly theme: 'sky' | 'tundra' | 'forest' | 'abyss' | 'twilight' | 'reef' | 'microbial';
   readonly sceneKicker?: string;
+  readonly interventionNote?: string;
+  readonly observationLabel?: string;
   readonly soundProfile?: WorldSoundProfile;
   readonly soundScene?: (world: InteractiveWorld) => WorldAudioScene;
   readonly seed: number;

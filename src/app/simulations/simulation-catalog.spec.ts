@@ -55,7 +55,7 @@ describe('Simulation catalog registration', () => {
     expect(featuredSimulation(definitions.slice(0, 1), 0.55, 'first').id).toBe('first');
   });
 
-  it('registers thirteen distinct living worlds with independent lazy routes', () => {
+  it('registers fourteen distinct active worlds with independent lazy routes', () => {
     const registered = SIMULATIONS.map((world) => ({ id: world.id, path: world.path }));
     expect(registered).toEqual([
       { id: 'ecosystem', path: '/ecosystem' },
@@ -71,8 +71,9 @@ describe('Simulation catalog registration', () => {
       { id: 'osmotic-glass', path: '/osmotic-glass' },
       { id: 'mitotic-bloom', path: '/mitotic-bloom' },
       { id: 'hyphal-network', path: '/hyphal-network' },
+      { id: 'crystalline', path: '/crystalline' },
     ]);
-    expect(simulationRoutes(SIMULATIONS)).toHaveLength(13);
+    expect(simulationRoutes(SIMULATIONS)).toHaveLength(14);
   });
 
   it('keeps ten archived worlds out of active routes', () => {
