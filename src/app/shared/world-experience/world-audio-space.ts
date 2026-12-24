@@ -133,7 +133,9 @@ type TextureRecipe = readonly [
 ];
 
 /** Actual synthesis parameters, not descriptive identity metadata. */
-export const worldTextures: Readonly<Record<WorldSoundProfile, TextureRecipe>> = {
+export const worldTextures: Readonly<
+  Record<Exclude<WorldSoundProfile, 'crystalline'>, TextureRecipe>
+> = {
   ecosystem: ['fiber', 36, 0.3, 1.6, 0.13, 0.38, 101],
   sky: ['air', 42, 0.5, 2.4, 0.24, 0.26, 102],
   meadow: ['fiber', 48, 0.16, 0.8, 0.19, 0.62, 103],
@@ -174,7 +176,7 @@ export function createEvolvingTexture(
   context: BaseAudioContext,
   root: number,
   width: number,
-  profile: WorldSoundProfile = 'forest',
+  profile: Exclude<WorldSoundProfile, 'crystalline'> = 'forest',
 ): AudioBuffer {
   const sampleRate = 12_000;
   const buffer = context.createBuffer(2, 12 * sampleRate, sampleRate);

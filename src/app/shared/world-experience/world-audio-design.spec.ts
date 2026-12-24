@@ -9,14 +9,14 @@ function profilesOf<T extends string>(record: Readonly<Record<T, unknown>>): rea
 }
 
 describe('World audio identity matrix', () => {
-  it('covers all twenty-three sound profiles with documented palette details', () => {
+  it('covers all twenty-four sound profiles with documented palette details', () => {
     const designProfiles = profilesOf(audioDesign);
     const matrixProfiles = profilesOf(audioIdentityMatrix);
     const bedProfiles = profilesOf(fieldBeds);
 
     expect(new Set(designProfiles)).toEqual(new Set(matrixProfiles));
     expect(new Set(designProfiles)).toEqual(new Set(bedProfiles));
-    expect(matrixProfiles).toHaveLength(23);
+    expect(matrixProfiles).toHaveLength(24);
 
     for (const profile of matrixProfiles) {
       const identity = audioIdentityMatrix[profile];
@@ -91,6 +91,7 @@ describe('Rendered world texture samples', () => {
     const signatures = new Set<string>();
     expect(Object.keys(worldTextures)).toHaveLength(23);
     for (const profile of profilesOf(audioDesign)) {
+      if (profile === 'crystalline') continue; // Recorded cues, no generated texture.
       // Hold pitch and width constant to test the material itself.
       const buffer = createEvolvingTexture(context, 70, 0.65, profile);
       const left = buffer.getChannelData(0);

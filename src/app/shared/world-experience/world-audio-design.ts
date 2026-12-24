@@ -210,6 +210,15 @@ export const audioIdentityMatrix: Readonly<Record<WorldSoundProfile, AudioIdenti
     recording: 'Filtered shallow water ambience',
     procedural: 'Delicate translucent granular tones',
   },
+  crystalline: {
+    texture: 'Fine glass ticks and granular dissolution',
+    spectrum: 'Airy mineral transients with short natural decay',
+    rhythm: 'Sparse cues tied to local deposition and dissolution',
+    semantic: 'Seed and cooling cue growth; heating cues dissolution',
+    recording: 'Three original generated mineral foley excerpts',
+    procedural: 'Sample playback only; no continuous synthesized bed',
+    microscopicSonification: true,
+  },
   flagellar: {
     texture: 'Motile grain churn and propulsion drone',
     spectrum: 'Dual high turbulence bands over low rotor tone',
@@ -403,6 +412,17 @@ export const audioDesign = {
       ['grain', 2100, 0.3, 0.045, 1.2],
     ],
     tools: { light: 'shimmer', silica: 'tack', nutrient: 'bloom', current: 'flow' },
+  },
+  crystalline: {
+    layers: [],
+    tools: {
+      nucleate: 'crystal-nucleation',
+      minerals: 'crystal-growth',
+      cool: 'crystal-growth',
+      heat: 'crystal-dissolve',
+      current: 'crystal-growth',
+      impurities: 'crystal-dissolve',
+    },
   },
   flagellar: {
     layers: [

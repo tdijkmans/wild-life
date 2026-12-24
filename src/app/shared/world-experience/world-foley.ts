@@ -117,6 +117,9 @@ export const eventSounds: Record<
   CueKind,
   readonly [family: readonly FoleyLayer[], root: number, stretch: number, level: number]
 > = {
+  'crystal-nucleation': [families.click, 630, 0.57, 0.68],
+  'crystal-growth': [families.crackle, 510, 0.85, 0.65],
+  'crystal-dissolve': [families.crackle, 450, 1.11, 0.7],
   alarm: [families.trill, 540, 0.64, 0.83],
   calf: [families.organic, 285, 1.05, 0.85],
   wood: [families.wood, 163, 1.5, 0.78],
@@ -225,6 +228,7 @@ export const frequentCueVariants: Partial<Record<CueKind, readonly CueKind[]>> =
 
 const landmarks = new Set<CueKind>([
   'prey-catch',
+  'crystal-nucleation',
   'hyphal-branch',
   'hyphal-fusion',
   'division',

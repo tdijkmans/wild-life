@@ -395,3 +395,30 @@ Workers excavate adjacent soil cells and carry one pellet at a time. Local trail
 moisture and load influence movement; supported surface cells receive deposits.
 Air diffuses through open cells and saturated unsupported pellets may slump.
 This is a stylized lattice model, not a validated species-specific simulation.
+
+## Crystalline (`/crystalline`)
+
+A reproducible abiotic experiment with an eight-neighbor lattice and a dissolved
+mineral field. Temperature sets local solubility. Pairwise diffusion and bounded
+advection exchange solute; the bath slowly replenishes dissolved mineral.
+Four initial grains of three habits grow from independently oriented nuclei.
+The fixed-step runner advances chemistry at 12 updates per simulated second;
+the initial 88 updates produce a young, visible mineral garden.
+
+Attachment depends on supersaturation, neighboring solid, grain-specific
+anisotropy, front supply and local impurities. A grain's kinetic reach advances
+with the mean supersaturation of its exposed candidate sites. Compact facets
+use four or six equivalent crystallographic directions; hopper relief builds
+in stepped bands; dendrites preferentially attach along primary and inclined
+secondary lattice bands. Sites already occupied by another crystal cannot be
+claimed. Undersaturated liquid dissolves exposed solid and returns mineral to
+the field. These simplified kinetic preferences and artistic relief do not
+predict real mineral shapes, phase transitions or optical measurements.
+
+The Laboratory offers Nucleate, Minerals, Cool, Heat, Current and Impurities.
+The same model drives the live homepage preview and Aquarium. A WebGL2 shader
+shades crystal relief, facets, iridescence, local shadows and mineral haze;
+Canvas 2D provides a reduced fallback. No rendering step changes domain state.
+Sparse stereo samples sonify local deposition, nucleation and dissolution;
+there is no musical bed or persistent ambient sound. Sound is opt-in. The
+model has a finite grid, capped grain IDs and histories, and seeded randomness.

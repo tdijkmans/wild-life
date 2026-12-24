@@ -60,6 +60,7 @@ const palettes: Record<SoundscapeProfile, Palette> = {
   mitotic: [78, 520, 0.2, 0.38, 'pulse', 2.05],
   hyphal: [47, 441, 0.29, 0.76, 'tide', 2.66],
   termite: [52, 740, 0.38, 0.62, 'pulse', 1.2],
+  crystalline: [92, 1750, 0.24, 0.8, 'breath', 0.75],
   diatom: [92, 1750, 0.24, 0.8, 'breath', 2.4],
   flagellar: [64, 1640, 0.61, 0.73, 'swarm', 1.44],
 };
@@ -313,35 +314,42 @@ export class WorldSoundscape {
       soften.frequency.value = 1700;
       soften.gain.value = -8;
       eventBus.connect(soften).connect(eventsVolume);
-      this.audioSpace = createAudioSpace(context, soften, eventsVolume, room);
+      if (profile !== 'crystalline')
+        this.audioSpace = createAudioSpace(context, soften, eventsVolume, room);
       this.eventBus = eventBus;
-      this.mellowWave = context.createPeriodicWave(
-        new Float32Array(5),
-        new Float32Array([0, 1, 0.19, 0.11, 0.032]),
-      );
+      if (profile !== 'crystalline') {
+        this.mellowWave = context.createPeriodicWave(
+          new Float32Array(5),
+          new Float32Array([0, 1, 0.19, 0.11, 0.032]),
+        );
 
-      this.addVoice(context, generatedBed, root, 'sine', 0.032);
-      this.addVoice(context, generatedBed, root * 1.503, 'sine', 0.013);
-      this.addVoice(context, generatedBed, root * 3.01, 'sine', 0.007);
-      const texture = context.createBufferSource();
-      texture.buffer = createEvolvingTexture(context, root, width, profile);
-      texture.loop = true;
-      const textureBed = context.createGain();
-      textureBed.gain.value = 0.42;
-      texture.connect(textureBed).connect(generatedBed);
-      texture.start();
-      this.textureBed = textureBed;
-      this.textureSource = texture;
-      const noise = context.createBuffer(1, Math.round(context.sampleRate * 2), context.sampleRate);
-      const random = new SeededRandom(0x51ade3);
-      const samples = noise.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) samples[i] = random.next() * 2 - 1;
-      this.noise = noise;
-      const flow = context.createOscillator();
-      flow.frequency.value = root * 2;
-      this.drag = { ...this.spatialLayer(context, flow, eventsVolume, 0), oscillator: flow };
-      flow.start();
-      this.startLayers(context, generatedBed);
+        this.addVoice(context, generatedBed, root, 'sine', 0.032);
+        this.addVoice(context, generatedBed, root * 1.503, 'sine', 0.013);
+        this.addVoice(context, generatedBed, root * 3.01, 'sine', 0.007);
+        const texture = context.createBufferSource();
+        texture.buffer = createEvolvingTexture(context, root, width, profile);
+        texture.loop = true;
+        const textureBed = context.createGain();
+        textureBed.gain.value = 0.42;
+        texture.connect(textureBed).connect(generatedBed);
+        texture.start();
+        this.textureBed = textureBed;
+        this.textureSource = texture;
+        const noise = context.createBuffer(
+          1,
+          Math.round(context.sampleRate * 2),
+          context.sampleRate,
+        );
+        const random = new SeededRandom(0x51ade3);
+        const samples = noise.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = random.next() * 2 - 1;
+        this.noise = noise;
+        const flow = context.createOscillator();
+        flow.frequency.value = root * 2;
+        this.drag = { ...this.spatialLayer(context, flow, eventsVolume, 0), oscillator: flow };
+        flow.start();
+        this.startLayers(context, generatedBed);
+      }
 
       this.applyMix();
       await context.resume();
@@ -488,7 +496,12 @@ export class WorldSoundscape {
     this.lastGesture = now;
     const kind = typeof design === 'string' ? design : (design?.[0] ?? event.kind);
     if (kind === 'soften') this.dampening = { pan: event.pan ?? 0, until: now + 2.8 };
-    this.playGesture(kind, event, now, dragging ? 0.68 : 1);
+    if (this.profile === 'crystalline') {
+      this.playCrystalSample(
+        { ...event, kind, strength: event.strength * (dragging ? 0.68 : 1) },
+        now,
+      );
+    } else this.playGesture(kind, event, now, dragging ? 0.68 : 1);
   }
 
   private playGesture(kind: CueKind, event: AudibleEvent, now: number, level: number): void {
@@ -622,7 +635,37 @@ export class WorldSoundscape {
       : undefined;
   }
 
+  private playCrystalSample(event: AudibleEvent, now: number): void {
+    const context = this.context;
+    const sample = fieldCue(event.kind);
+    const recording = sample && this.recordings.get(sample[0]);
+    if (!context || !sample || !recording || !this.eventBus) return;
+    const source = context.createBufferSource();
+    source.buffer = recording;
+    source.playbackRate.value = sample[1] * this.variation.range(0.94, 1.06);
+    const spatial = context.createStereoPanner();
+    spatial.pan.value = normalizeCuePan(event.pan);
+    const gain = context.createGain();
+    gain.gain.value = sample[2] * clamp(event.strength);
+    source.connect(spatial).connect(gain).connect(this.eventBus);
+    source.start(now);
+    const managed = this.activeVoices.add(
+      () => source.stop(),
+      () => {
+        source.disconnect();
+        spatial.disconnect();
+        gain.disconnect();
+      },
+      foleyPriority(event.kind),
+    );
+    source.onended = () => managed.ended();
+  }
+
   private play(event: AudibleEvent, now: number): void {
+    if (this.profile === 'crystalline') {
+      this.playCrystalSample(event, now);
+      return;
+    }
     if (event.kind === 'paired-call' && event.call) {
       this.play(
         { kind: event.call, strength: event.strength, pitch: event.pitch, pan: event.pan },

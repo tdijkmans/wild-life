@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const newWorlds = [
+  { title: 'Crystalline', path: '/crystalline', tool: 'Minerals', metric: 'CRYSTAL COVERAGE' },
   { title: 'Osmotic Glass', path: '/osmotic-glass', tool: 'Stir', metric: 'TRACER CROSSINGS' },
   { title: 'Mitotic Bloom', path: '/mitotic-bloom', tool: 'Focus cell', metric: 'FOCUSED PHASE' },
   {
@@ -120,7 +121,7 @@ test('a hard reload picks a different featured world with a live preview', async
 test('world footers link directly between both simulation layouts', async ({ page }) => {
   await page.goto('/ecosystem');
   const catalogue = page.getByRole('navigation', { name: 'World catalogue' });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(13);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
   await expect(catalogue.getByRole('link', { name: 'Predator–Prey Evolution' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -128,7 +129,7 @@ test('world footers link directly between both simulation layouts', async ({ pag
   await catalogue.getByRole('link', { name: 'Mitotic Bloom' }).click();
   await expect(page).toHaveURL(/\/mitotic-bloom$/);
   await expect(page.locator('canvas.world-canvas')).toBeInViewport({ ratio: 0.45 });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(13);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
   await expect(catalogue.getByRole('link', { name: 'Mitotic Bloom' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -159,6 +160,7 @@ test('mobile viewport keeps every shared world and environmental controls usable
     '/osmotic-glass',
     '/mitotic-bloom',
     '/hyphal-network',
+    '/crystalline',
     '/murmuration',
     '/defensive-herd',
     '/canopy',
@@ -185,6 +187,7 @@ for (const route of [
   '/osmotic-glass',
   '/mitotic-bloom',
   '/hyphal-network',
+  '/crystalline',
   '/canopy',
   '/abyssal-bloom',
   '/synchrony',
@@ -315,7 +318,10 @@ test('global sound settings persist and independently control the real audio mix
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
 });
 
-for (const world of [...newWorlds, { title: 'Predator–Prey Evolution', path: '/ecosystem' }]) {
+for (const world of [
+  ...newWorlds.filter((entry) => entry.path !== '/crystalline'),
+  { title: 'Predator–Prey Evolution', path: '/ecosystem' },
+]) {
   test(`${world.title}: accepted tools produce immediate stereo audio after opt-in`, async ({
     page,
   }) => {
@@ -574,4 +580,35 @@ test('seeded world metrics stay stable while paused as sound toggles in and out'
   await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
   await page.getByRole('button', { name: 'Toggle aquarium sound' }).click();
   await expect.poll(structuralCounts).toEqual(baseline);
+});
+
+test('Crystalline: live crystal coverage changes and samples load only after sound opt-in', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  const samples: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => {
+    if (request.url().includes('/audio/field/crystal-')) samples.push(request.url());
+  });
+  await page.goto('/crystalline');
+  const coverage = page
+    .locator('.metric-grid .metric')
+    .filter({ hasText: 'CRYSTAL COVERAGE' })
+    .locator('strong');
+  await expect(coverage).toBeVisible();
+  const baseline = await coverage.innerText();
+  await expect(coverage).not.toHaveText(baseline);
+  expect(samples).toEqual([]);
+  const loaded = page.waitForResponse(
+    (response) => response.url().endsWith('/crystal-growth.mp3') && response.ok(),
+  );
+  await page.getByRole('button', { name: 'Toggle sound' }).click();
+  await loaded;
+  await expect.poll(() => samples.length).toBe(3);
+  const canvas = page.locator('canvas.world-canvas');
+  await page.getByRole('button', { name: 'Heat', exact: true }).click();
+  await canvas.click();
+  await page.getByRole('button', { name: 'Toggle sound' }).click();
+  expect(errors).toEqual([]);
 });

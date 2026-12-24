@@ -283,6 +283,17 @@ const ALL_SIMULATIONS: readonly SimulationDefinition[] = [
     tags: ['Diatoms', 'Silica', 'Photosynthesis'],
     loadComponent: () => import('../features/diatom/diatom').then((m) => m.DiatomComponent),
   },
+  {
+    id: 'crystalline',
+    number: '024',
+    name: 'Crystalline',
+    description:
+      'Iridescent crystal facets, hollow terraces and branching dendrites compete for mineral in a changing solution.',
+    path: '/crystalline',
+    tags: ['Crystallization', 'Self-organization', 'Diffusion'],
+    loadComponent: () =>
+      import('../features/crystalline/crystalline').then((m) => m.CrystallineComponent),
+  },
 ];
 
 // Archived worlds retain their original IDs, numbers and implementation for future restoration.

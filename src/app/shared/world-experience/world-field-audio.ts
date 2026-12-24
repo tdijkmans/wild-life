@@ -2,12 +2,21 @@ import type { CueKind } from './world-foley';
 import type { WorldSoundProfile } from './world-protocol';
 
 type Bed = 'abyss' | 'shallows' | 'open-air' | 'undergrowth';
-type Clip = 'wing-rush' | 'wing-flutter' | 'pebble' | 'splash' | 'bubble' | 'brush';
+type Clip =
+  | 'wing-rush'
+  | 'wing-flutter'
+  | 'pebble'
+  | 'splash'
+  | 'bubble'
+  | 'brush'
+  | 'crystal-seed'
+  | 'crystal-growth'
+  | 'crystal-dissolve';
 
 export type FieldAsset = Bed | Clip;
 
 // Source, playback speed, filter ceiling and relative gain.
-export const fieldBeds: Record<WorldSoundProfile, readonly [Bed, number, number, number]> = {
+export const fieldBeds: Record<WorldSoundProfile, readonly [Bed | null, number, number, number]> = {
   forest: ['undergrowth', 0.93, 1250, 0.85],
   abyss: ['abyss', 0.89, 560, 1.1],
   sky: ['open-air', 1, 1500, 0.67],
@@ -30,10 +39,14 @@ export const fieldBeds: Record<WorldSoundProfile, readonly [Bed, number, number,
   hyphal: ['undergrowth', 0.68, 825, 0.72],
   termite: ['undergrowth', 0.62, 680, 0.4],
   diatom: ['shallows', 0.72, 1450, 0.42],
+  crystalline: [null, 1, 2000, 0],
   flagellar: ['shallows', 1.13, 1100, 0.72],
 };
 
 const tactileSounds: Partial<Record<CueKind, readonly [Clip, number, number]>> = {
+  'crystal-nucleation': ['crystal-seed', 1, 0.52],
+  'crystal-growth': ['crystal-growth', 1, 0.35],
+  'crystal-dissolve': ['crystal-dissolve', 1, 0.43],
   wingbeat: ['wing-rush', 0.92, 0.8],
   'wing-flutter': ['wing-flutter', 0.97, 0.77],
   'pebble-impact': ['splash', 0.86, 1.05],
@@ -55,6 +68,7 @@ export function fieldCue(kind: CueKind) {
 
 export function fieldAssets(profile: WorldSoundProfile): readonly FieldAsset[] {
   const [bed] = fieldBeds[profile];
+  if (bed === null) return ['crystal-seed', 'crystal-growth', 'crystal-dissolve'];
   const accents: readonly FieldAsset[] =
     profile === 'sky'
       ? ['wing-rush', 'wing-flutter']

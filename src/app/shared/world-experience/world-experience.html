@@ -157,8 +157,10 @@
         </div>
         <h2>Change the conditions<span>.</span></h2>
         <p>
-          Nothing here commands an individual creature. Influence the environment and watch how life
-          responds.
+          {{
+            definition().interventionNote ??
+              'Nothing here commands an individual creature. Influence the environment and watch how life responds.'
+          }}
         </p>
         <div class="tool-grid" role="group" aria-label="Environmental tools">
           @for (tool of definition().tools; track tool.id; let index = $index) {
@@ -213,7 +215,7 @@
       <section class="lab-surface data-surface" aria-label="World observations">
         <div class="surface-head">
           <span class="eyebrow">02 / OBSERVATION</span>
-          <span>LIVE BIOLOGICAL SIGNALS</span>
+          <span>{{ definition().observationLabel ?? 'LIVE BIOLOGICAL SIGNALS' }}</span>
         </div>
         <h2>What is emerging<span>?</span></h2>
         <div class="metric-grid">
