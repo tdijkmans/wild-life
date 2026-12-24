@@ -409,16 +409,19 @@ Attachment depends on supersaturation, neighboring solid, grain-specific
 anisotropy, front supply and local impurities. A grain's kinetic reach advances
 with the mean supersaturation of its exposed candidate sites. Compact facets
 use four or six equivalent crystallographic directions; hopper relief builds
-in stepped bands; dendrites preferentially attach along primary and inclined
-secondary lattice bands. Sites already occupied by another crystal cannot be
+in stepped bands; dendrites preferentially attach along primary axes, variably tapered secondary
+bands and finer tertiary branchlets. Sites already occupied by another crystal cannot be
 claimed. Undersaturated liquid dissolves exposed solid and returns mineral to
 the field. These simplified kinetic preferences and artistic relief do not
 predict real mineral shapes, phase transitions or optical measurements.
 
 The Laboratory offers Nucleate, Minerals, Cool, Heat, Current and Impurities.
-The same model drives the live homepage preview and Aquarium. A WebGL2 shader
-shades crystal relief, facets, iridescence, local shadows and mineral haze;
-Canvas 2D provides a reduced fallback. No rendering step changes domain state.
+The same model drives the live homepage preview and Aquarium. Sub-cell marching
+squares reconstruct occupied grain boundaries, including open pits and dissolution.
+Native-resolution vector optics shade crystallographic support planes, beveled
+facets, recessed hopper terraces and dendritic ribs, with fine growth bands,
+reflected light and inclusions sampled from the age and relief fields. The optical relief is interpretive, not a physical
+ray-tracing solver. No rendering step changes domain state.
 Sparse stereo samples sonify local deposition, nucleation and dissolution;
 there is no musical bed or persistent ambient sound. Sound is opt-in. The
 model has a finite grid, capped grain IDs and histories, and seeded randomness.

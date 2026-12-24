@@ -612,3 +612,36 @@ test('Crystalline: live crystal coverage changes and samples load only after sou
   await page.getByRole('button', { name: 'Toggle sound' }).click();
   expect(errors).toEqual([]);
 });
+
+test('Crystalline: native-resolution optical render survives pause and viewport changes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/crystalline');
+  const canvas = page.locator('canvas.world-canvas');
+  await expect(canvas).toBeVisible();
+  await page.getByRole('button', { name: 'Pause or resume simulation' }).click();
+  const opticalStats = () =>
+    canvas.evaluate((element: HTMLCanvasElement) => {
+      const ctx = element.getContext('2d')!;
+      const { width, height } = element;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      let lit = 0;
+      let dark = 0;
+      const colors = new Set<number>();
+      for (let i = 0; i < data.length; i += 4 * 19) {
+        const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+        if (Math.max(r, g, b) > 85) lit++;
+        if (Math.max(r, g, b) < 38) dark++;
+        if (Math.max(r, g, b) > 85) colors.add((r >> 4) * 256 + (g >> 4) * 16 + (b >> 4));
+      }
+      return { lit, dark, colors: colors.size, width };
+    });
+  await expect.poll(async () => (await opticalStats()).colors).toBeGreaterThan(35);
+  const desktop = await opticalStats();
+  expect(desktop.lit).toBeGreaterThan(200);
+  expect(desktop.dark).toBeGreaterThan(desktop.lit);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await opticalStats()).width).toBeLessThan(desktop.width);
+  await expect.poll(async () => (await opticalStats()).colors).toBeGreaterThan(25);
+});

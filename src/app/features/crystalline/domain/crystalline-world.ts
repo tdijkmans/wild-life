@@ -351,16 +351,33 @@ export class CrystallineWorld implements InteractiveWorld {
           // reach. Existing grains still block deposition and local solute gates each site.
           let kinetic = 0.3 + Math.min(contacts, 4) * 0.2;
           if (grain.habit === 'dendritic') {
-            // Low resistance on the primary axes and inclined secondary lattice bands.
-            // These are attachment preferences, not solid geometry: starvation,
-            // competition and temperature can stop any arm or branch.
+            // Three orders of crystallographic attachment: trunks, inclined
+            // side branches and short, forward-pointing frost-like branchlets.
+            // All still require contact, local supersaturation and unclaimed sites.
             const branchOrigin = along - cross * 0.58;
-            const spacing = 5.4 + grain.hue * 2.4;
-            const branchBand =
-              Math.abs(branchOrigin / spacing - Math.round(branchOrigin / spacing)) * spacing;
-            const trunk = cross < 1.5 ? 0.95 : 0;
-            const branch = branchBand < 0.92 && cross < Math.min(11, 1 + along * 0.38) ? 0.86 : 0;
-            kinetic = Math.max(trunk, branch * 0.9) * (contacts <= 4 ? 1 : 0.65);
+            const spacing = 4.7 + grain.hue * 1.8;
+            const branchIndex = Math.round(branchOrigin / spacing);
+            const branchOffset = branchOrigin - branchIndex * spacing;
+            const sideLimit = Math.min(
+              10.4 + 3.1 * Math.sin(branchIndex * 1.73 + grain.hue * 7),
+              1 + along * 0.44,
+            );
+            const branchWidth = 0.98 - 0.36 * clamp(cross / sideLimit);
+            const trunk = cross < 1.55 - 0.42 * clamp(along / Math.max(2, front)) ? 0.95 : 0;
+            const branch = Math.abs(branchOffset) < branchWidth && cross < sideLimit ? 0.86 : 0;
+            const tertiarySpacing = 2.7 + grain.hue * 0.4;
+            const tertiaryBand =
+              Math.abs(cross / tertiarySpacing - Math.round(cross / tertiarySpacing)) *
+              tertiarySpacing;
+            const twig =
+              cross > 2.1 &&
+              cross < sideLimit - 0.65 &&
+              branchOffset > 0 &&
+              branchOffset < 2.15 &&
+              tertiaryBand < 0.52
+                ? 0.65
+                : 0;
+            kinetic = Math.max(trunk, branch * 0.9, twig) * (contacts <= 4 ? 1 : 0.65);
           } else if (grain.habit === 'hopper') {
             kinetic *= 0.75 + 0.25 * clamp(cross / 3);
           }
