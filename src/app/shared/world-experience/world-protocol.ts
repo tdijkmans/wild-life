@@ -33,6 +33,12 @@ export type WorldSoundProfile =
 
 /** Bounded audio-only observations supplied by each world. */
 export interface WorldAudioScene {
+  readonly flashEmitters?: readonly {
+    readonly id: number;
+    readonly phase: number;
+    readonly pan: number;
+    readonly depth: number;
+  }[];
   readonly activity: number;
   readonly detail: number;
   /** Activity and position of each soundscape layer, in the profile's layer order. */
