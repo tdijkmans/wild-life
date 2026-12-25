@@ -9,7 +9,7 @@ const DEFINITION: WorldExperienceDefinition = {
   name: 'Formicarium — The Underground Society',
   tagline: 'An architecture made of life.',
   description:
-    'Two ant colonies shape a living underground city. Their workers excavate, follow chemical trails, deliver food, relocate brood and raise new generations.',
+    'Two ant colonies expand into a shared underground city. Workers excavate, defend, maintain galleries and relocate brood as resources, territory and structural stability change.',
   theme: 'forest',
   sceneKicker: 'SOCIAL INSECT ECOLOGY',
   soundProfile: 'formicarium',
@@ -29,7 +29,7 @@ const DEFINITION: WorldExperienceDefinition = {
       symbol: '◉',
       gesture: 'press',
       description:
-        'Temporarily soften a local patch of soil, making excavation easier for visiting workers.',
+        'Soften local soil to accelerate excavation. Excess moisture also weakens the surrounding walls.',
     },
     {
       id: 'compact',
@@ -37,20 +37,21 @@ const DEFINITION: WorldExperienceDefinition = {
       symbol: '◈',
       gesture: 'press',
       description:
-        'Increase local resistance to digging. Existing galleries and workers are left intact.',
+        'Compact soil to slow excavation and reinforce surrounding galleries against collapse.',
     },
   ],
   primaryHistoryLabel: 'Amber workers',
   secondaryHistoryLabel: 'Obsidian workers',
   principles: [
-    'Workers choose and switch tasks according to local traffic, brood demand, individual thresholds and colony food levels.',
-    'Returning food carriers deposit a colony-specific surface scent. Both colonies discover and deplete the same renewable food patches.',
-    'Excavators extend a connected gallery only through repeated labor at its advancing front. Nearby soil resistance and existing tunnels constrain growth.',
-    'Nurses move eggs and larvae to available chambers. Time and care are required for new workers to emerge; aging and starvation remove workers.',
-    'Amber and obsidian cuticles distinguish the colonies. Cream-colored brood, pale green food loads and active excavation grains reveal their internal activity.',
+    'Two colonies excavate one physical network. When advancing fronts meet, the resulting connection can be contested, captured and reclaimed.',
+    'Workers respond to local alarm signals and unequal pressure; confrontations cause displacement and limited mortality. Supply routes and nearby food affect occupation strength.',
+    'Chambers store real food. Capturing a stocked chamber transfers access to its resources. Blocked or hostile passages interrupt logistics.',
+    'Maintenance competes with nursing, foraging, defense and new excavation. Heavy traffic and weak soil erode galleries; blocked routes can be reopened through labor.',
+    'Nurses move brood through safe passages. Threatened queens flee along open routes to safer chambers, and a colony can lose its reproductive future.',
+    'Amber and obsidian identify actual territorial control. Warm alarm signals illuminate the front; dark sediment reveals abandoned and collapsed galleries.',
   ],
   scientificNote:
-    'A stylized two-colony demographic and excavation model with compressed time, local graph growth, renewable surface food and abstract queens. Competition is for food and space, not combat. It is not a calibrated ant species or a genetic evolution model.',
+    'A dimensionless, seeded social-insect population model with compressed time, local occupation, abstract conflict, mutable food supply and structural condition. It is not a calibrated model of granular mechanics, ant species, or genetic evolution.',
   createWorld: (seed) => new FormicariumWorld(seed),
   createRenderer: (canvas, world) => new FormicariumRenderer(canvas, world as FormicariumWorld),
   soundScene: (scene) => {
@@ -62,8 +63,24 @@ const DEFINITION: WorldExperienceDefinition = {
       depth: 0.83,
       layers: [
         { level: w.activity * 0.55, pan: w.pan * 0.35, depth: 0.85 },
-        { level: Math.min(1, w.colonies[0].digging / 35) * 0.68, pan: -0.48, depth: 0.92 },
-        { level: Math.min(1, w.colonies[1].digging / 35) * 0.68, pan: 0.48, depth: 0.92 },
+        {
+          level:
+            Math.min(
+              1,
+              (w.colonies[0].digging + w.colonies[0].repairs + w.colonies[0].defenders * 0.3) / 45,
+            ) * 0.68,
+          pan: -0.48,
+          depth: 0.92,
+        },
+        {
+          level:
+            Math.min(
+              1,
+              (w.colonies[1].digging + w.colonies[1].repairs + w.colonies[1].defenders * 0.3) / 45,
+            ) * 0.68,
+          pan: 0.48,
+          depth: 0.92,
+        },
       ],
     };
   },

@@ -289,7 +289,7 @@ const ALL_SIMULATIONS: readonly SimulationDefinition[] = [
     number: '026',
     name: 'Formicarium',
     description:
-      'Two ant colonies excavate living architecture, follow chemical trails, compete for food and raise new generations in growing underground nurseries.',
+      'Two ant colonies excavate and contest a shared underground network, maintain crumbling galleries, compete for food and raise new generations.',
     path: '/formicarium',
     tags: ['Population dynamics', 'Stigmergy', 'Collective architecture'],
     loadComponent: () =>

@@ -433,33 +433,60 @@ developmental life cycle, and density-derived groups are estimates.
 
 ## Formicarium — The Underground Society (`/formicarium`)
 
-Formicarium is a two-colony, dimensionless social-insect population model.
+Formicarium uses a fixed-step, seeded, two-colony social-insect population model.
 Each colony starts with 130 independent workers, 27 brood and a small founder
-nest. Workers change between excavation, nursing and foraging based on food,
-brood need, traffic and personal response thresholds. The two colonies share
-renewable surface resources, and return journeys reinforce a decaying
-colony-specific chemical trail.
+nest. Workers change between excavation, nursing, foraging, defense and repair
+according to local needs, individual thresholds and accessible food. Both colonies
+share renewable surface resources and reinforced, decaying scent trails.
 
-The underground habitat is a connected, incrementally excavated graph. A local
-candidate passage must fit existing soil and neighboring galleries. Workers
-must spend time at its advancing end before it becomes traversable. Moist or
-compacted soil changes work rate, not the finished shape directly. Brood requires
-time and nursing activity to mature; nurses physically carry immature brood to
-completed chambers. Food consumption, age and starvation govern worker survival.
-The two histories show worker populations independently.
+### Shared architecture and territorial competition
 
-The cutaway renderer uses a deterministic, separately seeded mineral texture,
-layered recessed gallery walls, transparent food trails, distinct amber and
-obsidian ant sprites with articulated six-legged gait, and actual eggs, larvae,
-pupae and food loads. It is rendered in a native-device-resolution Canvas with
-cached terrain and excavation layers. It does not consume model randomness.
+Chambers and passages have global, persistent IDs independent of colony
+ownership. Excavators can connect nearby galleries, including those built by
+their competitor. New connections take physical work and reject obvious
+intersections with other passages. All ants route through those same open
+connections, not separate founder trees. Alternative loops can restore access.
 
-**Tools:** Food patch enriches the surface; Moisten soil lowers temporary local
-excavation resistance; Compact soil increases it without removing existing
-galleries. Audio is opt-in and spatially tied to excavation and activity.
+Territorial control evolves from local worker counts, defending workers,
+incumbent advantage, available food and supply connectivity. Sustained local
+pressure can change ownership; contested areas relay a decaying alarm through
+open passages. Minor conflict mortality and retreat are possible. Defenders
+compete for workers with nursing, food transport and repair, so occupation is
+not an automatic reward for a large total population. Unattended, disconnected
+or blocked territories can eventually become neutral and be reclaimed.
 
-**Limitations:** the graph is an abstraction, not a granular soil solver; no
-collapse or direct fighting is modeled. Queens are stationary abstract egg
-sources, time is accelerated, and the model emphasizes population dynamics and
-collective construction rather than genetic evolution or species-calibrated
-demographics.
+Food is stored in physical chambers. Ownership, traversal and connection to
+the colony's nest determine which chamber stocks are available. Capturing a
+stocked chamber changes access without cloning its contents. Brood requires
+time and care; nurses can evacuate brood through usable passages. Queens move
+along open routes to safer chambers when threatened; there is no respawn, and
+loss of a queen stops further egg-laying.
+
+### Structural dynamics
+
+Every chamber and passage has a bounded structural condition. Hard maintenance
+is the default: time, traffic and wet soil cause progressive narrowing; at very
+low condition a gallery blocks and breaks routing. Work at the damaged structure
+can reopen it, with hysteresis to prevent rapid block/unblock chatter. Compact
+soil helps stabilize the galleries while slowing excavation. Isolated workers
+can repair a blocked neighboring passage; no new passage is created simply by
+changing ownership. A physically connected colony may excavate a replacement
+shaft when its original entrance is inaccessible.
+
+The cutaway renderer uses separately seeded mineral texture, recessed and
+narrowing gallery walls, transparent food trails, articulated ant sprites,
+actual food stocks and brood, and softly colored occupation and alarm traces.
+Blocked galleries retain sediment-filled traces. The rendering is separate from
+the model and does not consume its randomness. The laboratory reports worker,
+brood, accessible-food, territory, collapse and reopening statistics.
+
+**Tools:** Food patch enriches the surface; Moisten soil lowers local excavation
+resistance but excess moisture worsens the walls; Compact soil increases
+resistance while reducing structural wear. Audio is opt-in and spatially tied
+to excavation, alerts, territorial transitions and collapse.
+
+**Limitations:** dimensionless, accelerated, biology-inspired graph dynamics;
+not a granular mechanics solver or a calibrated model of ant combat, genetics
+or species demographics. Food distribution inside a supplied territory is
+abstracted, and a queen fleeing uses existing safe connected chambers. No
+colony's victory or extinction is scripted.

@@ -665,6 +665,13 @@ test('Formicarium: excavators enlarge the living nest and surface tools remain a
   await expect(metric).toBeVisible();
   const baseline = await count();
   await expect.poll(count, { timeout: 18000 }).toBeGreaterThan(baseline);
+  await expect(page.locator('.metric-grid .metric').filter({ hasText: 'TERRITORY' })).toContainText(
+    'takeovers',
+  );
+  await expect(page.locator('.metric-grid .metric').filter({ hasText: 'STRUCTURE' })).toContainText(
+    'reopened',
+  );
+  await expect(metric).toContainText('inter-nest links');
   const canvas = page.locator('canvas.world-canvas');
   await page.getByRole('button', { name: 'Moisten soil', exact: true }).click();
   await canvas.click();

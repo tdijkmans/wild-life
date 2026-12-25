@@ -84,7 +84,7 @@ of the collection.
 - **020 · Hyphal Network** (`/hyphal-network`) — grow a connected mycelium and follow cytoplasmic flow through septal pores.
 - **025 · Genesis — The Emergent Organism** (`/genesis`) — 6,400 independently migrating cells relay chemical waves and aggregate through local interactions. Enrich nutrients, release a pulse, inhibit signaling or introduce a current.
 
-- **026 · Formicarium** (`/formicarium`) — competing ant colonies excavate branching galleries, follow pheromone trails and raise new generations. Influence surface food and soil moisture or resistance.
+- **026 · Formicarium** (`/formicarium`) — competing ant colonies excavate, contest and maintain shared galleries, follow pheromone trails and raise new generations. Influence surface food and structural stability through soil moisture or compaction.
 
 **Archived — source retained, not in the active catalogue**
 

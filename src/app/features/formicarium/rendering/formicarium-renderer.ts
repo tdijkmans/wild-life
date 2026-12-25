@@ -6,6 +6,8 @@ import type {
 import {
   type Chamber,
   type FoodPatch,
+  type Passage,
+  type Territory,
   FormicariumWorld,
   HEIGHT,
   SURFACE,
@@ -386,19 +388,16 @@ export class FormicariumRenderer implements WorldCanvasRenderer {
     c.drawImage(this.plate, 0, 0, WIDTH, HEIGHT);
     c.drawImage(this.cavities, 0, 0, WIDTH, HEIGHT);
     this.paintSoilPatches();
+    this.paintTerritory();
     this.paintTrails();
     for (const food of w.food) this.paintFood(food);
-    for (const colony of w.colonies) {
-      const nursery = colony.nodes[1];
-      // The stationary egg-laying queen and all brood are rendered from colony state.
-      if (colony.workers.length || colony.brood.length) {
-        this.paintAnt(colony.id, nursery.x - 6, nursery.y - 11, -0.3 + colony.id * 0.5, 2.3, 0, 0);
-      }
-      for (let i = 0; i < Math.min(42, Math.floor(colony.food / 6)); i++) {
-        const angle = i * 2.399;
-        const radius = Math.sqrt(i) * 2.15;
-        const x = nursery.x + 14 + Math.cos(angle) * radius;
-        const y = nursery.y + 13 + Math.sin(angle) * radius * 0.57;
+    for (const chamber of w.nodes) {
+      if (!chamber.active || chamber.blocked || chamber.stock < 1) continue;
+      for (let i = 0; i < Math.min(42, Math.floor(chamber.stock / 4)); i++) {
+        const angle = i * 2.399 + chamber.phase;
+        const radius = Math.sqrt(i) * 1.8;
+        const x = chamber.x + chamber.radius * 0.22 + Math.cos(angle) * radius;
+        const y = chamber.y + chamber.radius * 0.2 + Math.sin(angle) * radius * 0.57;
         c.fillStyle = '#211c1299';
         c.beginPath();
         c.ellipse(x + 0.7, y + 0.7, 2.3, 1.3, angle, 0, TAU);
@@ -408,7 +407,22 @@ export class FormicariumRenderer implements WorldCanvasRenderer {
         c.ellipse(x, y, 2.1, 1.2, angle, 0, TAU);
         c.fill();
       }
+    }
+    for (const colony of w.colonies) {
+      const queen = colony.queen;
+      if (queen.alive) {
+        this.paintAnt(
+          colony.id,
+          queen.x,
+          queen.y,
+          queen.angle,
+          2.3,
+          queen.edge >= 0 ? Math.floor(w.revision * 0.4) % 4 : 0,
+          0,
+        );
+      }
       for (const b of colony.brood) {
+        if (b.carriedBy < 0 && w.nodes[b.node].blocked) continue;
         const larva = b.age > 7 && b.age < 19;
         const pupa = b.age >= 19;
         c.save();
@@ -448,12 +462,33 @@ export class FormicariumRenderer implements WorldCanvasRenderer {
           ant.angle,
           ant.size,
           Math.floor(w.revision * 0.52 + ant.id) % 4,
-          ant.soilLoad ? -1 : ant.carried,
+          ant.soilLoad || (ant.job === 'repair' && ant.carried === 0) ? -1 : ant.carried,
         );
       }
-      this.paintEntrance(colony.nodes[0], colony.id);
     }
+    for (const node of w.nodes)
+      if (node.active && node.entrance) this.paintEntrance(node, node.owner);
     c.restore();
+  }
+
+  private curve(c: CanvasRenderingContext2D, edge: Passage, offset = 0) {
+    const a = this.world.nodes[edge.a],
+      b = this.world.nodes[edge.b];
+    c.beginPath();
+    c.moveTo(a.x, a.y + offset);
+    const segments = Math.max(3, Math.ceil(edge.progress * 16));
+    for (let i = 1; i <= segments; i++) {
+      const p = tunnelPoint(a, b, edge, (edge.progress * i) / segments);
+      c.lineTo(p.x, p.y + offset);
+    }
+  }
+
+  private galleryWidth(edge: Passage) {
+    return edge.width * (0.32 + edge.condition * 0.68);
+  }
+
+  private visibleChamber(node: Chamber) {
+    return { ...node, radius: node.radius * (0.47 + node.condition * 0.53) };
   }
 
   private paintCavities() {
@@ -461,33 +496,60 @@ export class FormicariumRenderer implements WorldCanvasRenderer {
     c.clearRect(0, 0, WIDTH, HEIGHT);
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    // Multiple union passes keep overlapping chamber and tunnel joins seamless.
+    const w = this.world;
+    // Filled-in galleries leave dark mineral seams, not an open traversable hole.
+    for (const e of w.passages) {
+      if (!e.blocked) continue;
+      this.curve(c, e);
+      c.lineWidth = e.width * 2.15;
+      c.strokeStyle = '#241c178c';
+      c.stroke();
+      c.lineWidth = e.width * 1.65;
+      c.strokeStyle = '#715b437a';
+      c.stroke();
+      this.rubble(e, c, true);
+    }
+    for (const n of w.nodes)
+      if (n.active && n.blocked) {
+        c.fillStyle = '#1b17138c';
+        chamberPath(c, n, 2.4, 1);
+        c.fillStyle = '#725e4770';
+        chamberPath(c, n, -1, 0);
+        for (let i = 0; i < 32; i++) {
+          const a = i * 2.399 + n.phase,
+            r = Math.sqrt(i / 32) * n.radius * 0.74;
+          c.fillStyle = i % 3 === 0 ? '#ab8b686f' : '#32281eaa';
+          c.beginPath();
+          c.ellipse(
+            n.x + Math.cos(a) * r,
+            n.y + Math.sin(a) * r * 0.68,
+            1.3 + (i % 3) * 0.45,
+            0.9 + (i % 4) * 0.25,
+            a,
+            0,
+            TAU,
+          );
+          c.fill();
+        }
+      }
+
+    // Union passes preserve smooth joins even when originally separate nests meet.
     const all = (pad: number, offset: number, color: string) => {
       c.fillStyle = color;
       c.strokeStyle = color;
-      for (const colony of this.world.colonies) {
-        for (const node of colony.nodes) {
-          if (node.parent < 0 || node.progress < 0.008) continue;
-          const parent = colony.nodes[node.parent];
-          c.beginPath();
-          c.moveTo(parent.x, parent.y + offset);
-          const segments = Math.max(3, Math.ceil(node.progress * 14));
-          for (let i = 1; i <= segments; i++) {
-            const point = tunnelPoint(parent, node, (node.progress * i) / segments);
-            c.lineTo(point.x, point.y + offset);
-          }
-          c.lineWidth = Math.max(2, node.width * 2 + pad * 2);
-          c.stroke();
-        }
+      for (const edge of w.passages) {
+        if (edge.progress < 0.008 || edge.blocked) continue;
+        this.curve(c, edge, offset);
+        c.lineWidth = Math.max(1.4, this.galleryWidth(edge) * 2 + pad * 2);
+        c.stroke();
       }
-      for (const colony of this.world.colonies) {
-        for (const node of colony.nodes) {
-          if (node.progress >= 0.55 || node.parent < 0) {
-            const point =
-              node.progress < 1
-                ? tunnelPoint(colony.nodes[node.parent], node, node.progress)
-                : node;
-            chamberPath(c, { ...node, x: point.x, y: point.y }, pad, offset);
+      for (const node of w.nodes) {
+        if (node.active && !node.blocked) chamberPath(c, this.visibleChamber(node), pad, offset);
+        else if (!node.active) {
+          const e = w.passages[node.links[0]];
+          if (e && e.progress >= 0.55) {
+            const p = tunnelPoint(w.nodes[e.a], node, e, e.progress);
+            chamberPath(c, { ...node, x: p.x, y: p.y }, pad, offset);
           }
         }
       }
@@ -499,28 +561,92 @@ export class FormicariumRenderer implements WorldCanvasRenderer {
     all(0.2, -0.6, '#1a1511');
     all(-1.5, 2.6, '#2c221b');
     all(-3.1, 2.2, '#30271f');
-
-    // Cache the seeded mineral grain, then clip it to the evolving cavity silhouette.
     c.globalCompositeOperation = 'source-atop';
     c.drawImage(this.grit, 0, 0, WIDTH, HEIGHT);
     c.globalCompositeOperation = 'source-over';
 
-    // Small spoil grains at the actual advancing excavation fronts.
-    for (const colony of this.world.colonies) {
-      for (const n of colony.nodes) {
-        if (n.parent < 0 || n.progress >= 1 || n.progress < 0.02) continue;
-        const point = tunnelPoint(colony.nodes[n.parent], n, n.progress);
-        for (let i = 0; i < 14; i++) {
-          const angle = i * 2.399 + n.phase;
-          const size = 0.65 + (i % 4) * 0.22;
-          const d = 3 + (i % 6) * 1.65;
-          c.fillStyle = i % 2 ? '#c19a647a' : '#9a704d';
-          c.beginPath();
-          c.arc(point.x + Math.cos(angle) * d, point.y + Math.sin(angle) * d, size, 0, TAU);
-          c.fill();
-        }
+    for (const e of w.passages) {
+      if (!e.blocked && e.progress >= 1 && e.condition < 0.7) this.rubble(e, c, false);
+      if (e.progress >= 1 || e.progress < 0.02) continue;
+      const p = tunnelPoint(w.nodes[e.a], w.nodes[e.b], e, e.progress);
+      for (let i = 0; i < 14; i++) {
+        const angle = i * 2.399 + e.phase,
+          size = 0.65 + (i % 4) * 0.22,
+          d = 3 + (i % 6) * 1.65;
+        c.fillStyle = i % 2 ? '#c19a647a' : '#9a704d';
+        c.beginPath();
+        c.arc(p.x + Math.cos(angle) * d, p.y + Math.sin(angle) * d, size, 0, TAU);
+        c.fill();
       }
     }
+  }
+
+  private rubble(edge: Passage, c: CanvasRenderingContext2D, blocked: boolean) {
+    const count = blocked ? 42 : Math.floor((1 - edge.condition) * 32);
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / (count + 1);
+      const p = tunnelPoint(this.world.nodes[edge.a], this.world.nodes[edge.b], edge, t);
+      const theta = i * 2.399 + edge.phase,
+        r = edge.width * (blocked ? 0.76 : 0.36) * Math.sin(theta * 2.1);
+      const x = p.x + Math.cos(theta) * r,
+        y = p.y + Math.sin(theta) * r;
+      const size = 0.7 + (i % 5) * 0.28;
+      c.fillStyle = i % 3 ? '#a189665e' : '#262019b0';
+      c.beginPath();
+      c.ellipse(x, y, size * 1.35, size * 0.75, theta, 0, TAU);
+      c.fill();
+    }
+  }
+
+  private territoryColor(place: Territory) {
+    if (place.alarm > 0.27) return '#e58676';
+    return place.owner === 0 ? COLORS[0] : place.owner === 1 ? COLORS[1] : '#a0927d';
+  }
+
+  private paintTerritory() {
+    const c = this.c,
+      w = this.world;
+    c.lineCap = 'round';
+    for (const edge of w.passages) {
+      if (edge.progress < 1 || edge.blocked) continue;
+      this.curve(c, edge);
+      c.strokeStyle = this.territoryColor(edge);
+      c.globalAlpha = edge.owner === -1 ? 0.1 : 0.15 + edge.alarm * 0.22;
+      c.lineWidth = Math.max(1.5, this.galleryWidth(edge) * 1.35);
+      c.stroke();
+      if (edge.alarm > 0.27) {
+        this.curve(c, edge);
+        c.globalAlpha = 0.26 + 0.19 * Math.sin(w.revision * 0.14 + edge.phase);
+        c.lineWidth = 1.5;
+        c.setLineDash([6, 7]);
+        c.stroke();
+        c.setLineDash([]);
+      }
+    }
+    for (const n of w.nodes) {
+      if (!n.active || n.blocked || !n.chamber) continue;
+      const node = this.visibleChamber(n),
+        r = node.radius;
+      const color = this.territoryColor(n);
+      const g = c.createRadialGradient(n.x, n.y, Math.max(1, r * 0.13), n.x, n.y, r * 1.1);
+      g.addColorStop(0, color + '00');
+      g.addColorStop(0.77, color + '14');
+      g.addColorStop(1, color + '00');
+      c.globalAlpha = n.owner === -1 ? 0.34 : 0.82;
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(n.x, n.y, r * 1.16, r * 0.77, 0, 0, TAU);
+      c.fill();
+      if (n.alarm > 0.27) {
+        c.strokeStyle = color;
+        c.globalAlpha = 0.3 + 0.23 * Math.sin(w.revision * 0.13 + n.phase);
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.ellipse(n.x, n.y, r * 0.98, r * 0.66, 0, 0, TAU);
+        c.stroke();
+      }
+    }
+    c.globalAlpha = 1;
   }
 
   private paintAnt(
@@ -560,12 +686,13 @@ export class FormicariumRenderer implements WorldCanvasRenderer {
 
   private paintEntrance(root: Chamber, colony: number) {
     const c = this.c;
+    if (root.blocked) return;
     c.beginPath();
     c.ellipse(root.x, SURFACE - 1, 14, 5.3, 0, 0, TAU);
     c.strokeStyle = '#c5a06c80';
     c.lineWidth = 1.7;
     c.stroke();
-    c.strokeStyle = COLORS[colony];
+    c.strokeStyle = colony < 0 ? '#a0927d' : COLORS[colony];
     c.globalAlpha = 0.48;
     c.beginPath();
     c.ellipse(root.x, SURFACE - 1, 9.5, 2, 0, Math.PI, TAU);
