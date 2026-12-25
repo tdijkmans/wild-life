@@ -164,6 +164,7 @@ export class WorldExperienceComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.disposed = true;
     this.runner?.stop();
+    this.renderer?.dispose?.();
     this.observer?.disconnect();
     window.removeEventListener('keydown', this.onKey);
     document.removeEventListener('visibilitychange', this.onVisibility);

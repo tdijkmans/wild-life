@@ -10,7 +10,11 @@ import {
 import { SimulationRunner } from '../simulation/simulation-runner';
 import { PreviewMetricsStore } from '../simulation/preview-metrics';
 import { FrameThrottle } from '../simulation/frame-throttle';
-import type { InteractiveWorld, WorldExperienceDefinition } from './world-protocol';
+import type {
+  InteractiveWorld,
+  WorldCanvasRenderer,
+  WorldExperienceDefinition,
+} from './world-protocol';
 
 @Component({
   selector: 'app-world-preview',
@@ -40,6 +44,7 @@ export class WorldPreviewComponent implements AfterViewInit, OnDestroy {
   private resizeObserver?: ResizeObserver;
   private intersectionObserver?: IntersectionObserver;
   private runner?: SimulationRunner<InteractiveWorld>;
+  private renderer?: WorldCanvasRenderer;
   private visible = false;
   private lastRead = 0;
 
@@ -48,6 +53,7 @@ export class WorldPreviewComponent implements AfterViewInit, OnDestroy {
     const canvas = this.canvas().nativeElement;
     const world = definition.createWorld(definition.seed);
     const renderer = definition.createRenderer(canvas, world);
+    this.renderer = renderer;
     const updateMetrics = () => this.metrics.update(world.metrics().slice(0, 2));
     const resize = () => {
       renderer.resize();
@@ -95,6 +101,7 @@ export class WorldPreviewComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.runner?.stop();
+    this.renderer?.dispose?.();
     this.resizeObserver?.disconnect();
     this.intersectionObserver?.disconnect();
     document.removeEventListener('visibilitychange', this.syncPlayback);

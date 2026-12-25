@@ -29,7 +29,8 @@ export type WorldSoundProfile =
   | 'hyphal'
   | 'flagellar'
   | 'termite'
-  | 'diatom';
+  | 'diatom'
+  | 'genesis';
 
 /** Bounded audio-only observations supplied by each world. */
 export interface WorldAudioScene {
@@ -155,6 +156,7 @@ export interface InteractiveWorld {
 }
 
 export interface WorldCanvasRenderer {
+  dispose?(): void;
   resize(): void;
   render(nowMs: number): void;
   setWorld(world: InteractiveWorld): void;

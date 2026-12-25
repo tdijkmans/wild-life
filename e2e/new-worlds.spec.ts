@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const newWorlds = [
+  { title: 'Genesis', path: '/genesis', tool: 'Chemical pulse', metric: 'LIVING CELLS' },
   { title: 'Osmotic Glass', path: '/osmotic-glass', tool: 'Stir', metric: 'TRACER CROSSINGS' },
   { title: 'Mitotic Bloom', path: '/mitotic-bloom', tool: 'Focus cell', metric: 'FOCUSED PHASE' },
   {
@@ -120,7 +121,7 @@ test('a hard reload picks a different featured world with a live preview', async
 test('world footers link directly between both simulation layouts', async ({ page }) => {
   await page.goto('/ecosystem');
   const catalogue = page.getByRole('navigation', { name: 'World catalogue' });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(13);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
   await expect(catalogue.getByRole('link', { name: 'Predator–Prey Evolution' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -128,7 +129,7 @@ test('world footers link directly between both simulation layouts', async ({ pag
   await catalogue.getByRole('link', { name: 'Mitotic Bloom' }).click();
   await expect(page).toHaveURL(/\/mitotic-bloom$/);
   await expect(page.locator('canvas.world-canvas')).toBeInViewport({ ratio: 0.45 });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(13);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
   await expect(catalogue.getByRole('link', { name: 'Mitotic Bloom' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -159,6 +160,7 @@ test('mobile viewport keeps every shared world and environmental controls usable
     '/osmotic-glass',
     '/mitotic-bloom',
     '/hyphal-network',
+    '/genesis',
     '/murmuration',
     '/defensive-herd',
     '/canopy',
@@ -185,6 +187,7 @@ for (const route of [
   '/osmotic-glass',
   '/mitotic-bloom',
   '/hyphal-network',
+  '/genesis',
   '/canopy',
   '/abyssal-bloom',
   '/synchrony',
@@ -574,4 +577,76 @@ test('seeded world metrics stay stable while paused as sound toggles in and out'
   await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
   await page.getByRole('button', { name: 'Toggle aquarium sound' }).click();
   await expect.poll(structuralCounts).toEqual(baseline);
+});
+
+test('Genesis: real cellular activity evolves, paused canvas survives resize', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/genesis');
+  const canvas = page.locator('canvas.world-canvas');
+  await expect(canvas).toBeVisible();
+  await expect(page.getByText('6,400', { exact: true })).toBeVisible();
+  const adhesion = page
+    .locator('.metric-grid .metric')
+    .filter({ hasText: 'ADHESION' })
+    .locator('strong');
+  const first = await adhesion.innerText();
+  await expect(adhesion).not.toHaveText(first);
+  await page.getByRole('button', { name: 'Pause or resume simulation' }).click();
+  const opticalStats = () =>
+    canvas.evaluate((el: HTMLCanvasElement) => {
+      const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data;
+      let visible = 0;
+      let warm = 0;
+      const palette = new Set<number>();
+      for (let i = 0; i < data.length; i += 4 * 13) {
+        const r = data[i],
+          g = data[i + 1],
+          b = data[i + 2];
+        if (Math.max(r, g, b) > 80) {
+          visible++;
+          palette.add((r >> 4) * 256 + (g >> 4) * 16 + (b >> 4));
+        }
+        if (r > 60 && r > b * 1.4) warm++;
+      }
+      return { width: el.width, visible, warm, colors: palette.size };
+    });
+  await expect.poll(async () => (await opticalStats()).colors).toBeGreaterThan(20);
+  const desktop = await opticalStats();
+  expect(desktop.visible).toBeGreaterThan(100);
+  expect(desktop.warm).toBeGreaterThan(10);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await opticalStats()).width).toBeLessThan(desktop.width);
+  await expect.poll(async () => (await opticalStats()).visible).toBeGreaterThan(25);
+  expect(errors).toEqual([]);
+});
+
+test('Genesis: Canvas fallback is live when WebGL2 is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (...args: unknown[]) {
+      if (args[0] === 'webgl2') return null;
+      return Reflect.apply(original, this, args);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/genesis');
+  const canvas = page.locator('canvas.world-canvas');
+  await expect(canvas).toBeVisible();
+  const lit = () =>
+    canvas.evaluate((el: HTMLCanvasElement) => {
+      const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data;
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4 * 19) if (data[i + 1] > 65) count++;
+      return count;
+    });
+  await expect.poll(lit).toBeGreaterThan(150);
+  const activity = page
+    .locator('.metric-grid .metric')
+    .filter({ hasText: 'ADHESION' })
+    .locator('strong');
+  const first = await activity.innerText();
+  await expect(activity).not.toHaveText(first);
+  expect(errors).toEqual([]);
 });
