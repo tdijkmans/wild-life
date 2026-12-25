@@ -8,5 +8,9 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home').then((m) => m.HomeComponent),
   },
   ...simulationRoutes(SIMULATIONS),
+  {
+    path: 'lab/physarum',
+    loadComponent: () => import('./features/physarum/physarum').then((m) => m.PhysarumComponent),
+  },
   { path: '**', redirectTo: '' },
 ];
