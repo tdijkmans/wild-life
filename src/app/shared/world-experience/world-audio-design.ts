@@ -210,6 +210,15 @@ export const audioIdentityMatrix: Readonly<Record<WorldSoundProfile, AudioIdenti
     recording: 'Filtered shallow water ambience',
     procedural: 'Delicate translucent granular tones',
   },
+  genesis: {
+    texture: 'Soft cellular membrane noise and gentle collective pulses',
+    spectrum: 'Warm low pressure with distant wet granular resonance',
+    rhythm: 'Local chemical fronts rise and decay in an irregular field',
+    semantic: 'Nutrients/pulse/inhibitor/current map to dose/pulse/hush/flow',
+    recording: 'Quiet filtered shallow-water substrate below live sonification',
+    procedural: 'Excitation controls stereo pulse swells and movement controls granular flow',
+    microscopicSonification: true,
+  },
   flagellar: {
     texture: 'Motile grain churn and propulsion drone',
     spectrum: 'Dual high turbulence bands over low rotor tone',
@@ -403,6 +412,14 @@ export const audioDesign = {
       ['grain', 2100, 0.3, 0.045, 1.2],
     ],
     tools: { light: 'shimmer', silica: 'tack', nutrient: 'bloom', current: 'flow' },
+  },
+  genesis: {
+    layers: [
+      ['air', 355, -0.15, 0.065, 0.21],
+      ['grain', 785, 0.15, 0.11, 0.73],
+      ['tone', 97, 0, 0.023, 0.37],
+    ],
+    tools: { nutrients: 'dose', signal: 'pulse', inhibit: 'hush', current: ['flow', 475] },
   },
   flagellar: {
     layers: [

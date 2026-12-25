@@ -395,3 +395,38 @@ Workers excavate adjacent soil cells and carry one pellet at a time. Local trail
 moisture and load influence movement; supported surface cells receive deposits.
 Air diffuses through open cells and saturated unsupported pellets may slump.
 This is a stylized lattice model, not a validated species-specific simulation.
+
+## Genesis — The Emergent Organism (`/genesis`)
+
+A seeded agent/field experiment inspired by aggregative multicellularity. The
+fixed population of 6,400 cells moves on a 1200 × 720 substrate. A 192 × 116
+activator and recovery field uses stable bounded diffusion and nonlinear
+excitation. Hungry agents increase local relay strength; a small seeded subset
+can release spontaneous signals when recovered and hungry. The 20 Hz model
+runs through the shared fixed-step runner; a four-second pre-equilibration is
+part of every deterministic seeded start.
+
+Cells sense chemical and nutrient gradients and the local cell density. Rising
+chemical fronts attract hungry cells; delayed recovery gates this preference.
+A longer-lived attractant trail is secreted locally by hungry agents and decays
+through diffusion and loss, allowing movement to reinforce prior migration.
+Contact cohesion and velocity alignment encourage shared motion, while growing
+density creates repulsive pressure. Nutrient uptake reduces hunger and
+adhesion. Connected dense patches and the largest estimated group are measured
+using a flood fill; these observations are never movement targets. There are
+no scripted collective shapes or group leaders.
+
+The renderer reconstructs the continuous chemical field at native screen
+resolution using WebGL2 and shades each independently tracked cell with a
+translucent oriented membrane, nucleus and cytoplasmic texture. Cyan indicates
+resting cells, warm gold indicates excitation, and fine contour bands expose
+traveling fronts. A native-resolution Canvas fallback retains the live model
+and cell bodies if WebGL2 is unavailable or loses context. Both presentation
+paths leave the seeded model unchanged.
+
+The four Laboratory tools are Nutrients, Chemical pulse, Inhibitor and Current.
+The optional stereo soundscape follows chemical wave activity and cell motion
+with bounded pulse cues and a quiet granular substrate; there is no musical
+track. Genesis is a stylized dimensionless model, not a calibrated species
+simulation. It does not simulate cell birth, mortality or the entire
+developmental life cycle, and density-derived groups are estimates.

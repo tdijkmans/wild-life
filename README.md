@@ -78,31 +78,19 @@ of the collection.
 - **009 · Neuroplasticity** (`/neuroplasticity`) — firing neurons reinforce
   coactive connections, sprout pathways and prune weak synapses. Influence
   activity with stimulus, nourishment and quiet.
-- **010 · Morphogenesis** (`/morphogenesis`) — progenitor cells divide and
-  commit to tissue fates as activator and inhibitor signals diffuse. Shape
-  local growth factors, inhibition and renewal.
-- **011 · Chromatic Commons** (`/chromatic-commons`) — four reproducing,
-  heritable color populations gather by affinity and exchange energy across
-  boundaries. Influence nutrients, mixing and stillness.
-- **012 · Island Evolution** (`/island-evolution`) — isolated populations
-  inherit and mutate traits under distinct habitat pressures. Open temporary
-  passages, restore isolation or add rain to explore divergence and gene flow.
-- **013 · Vascular Garden** (`/vascular-garden`) — tissue oxygen demand
-  guides vessel sprouts, loop formation, perfusion and flow-dependent remodeling.
-  Influence demand, oxygen and rest.
-
 - **014 · Pollen Paths** (`/pollen-paths`) — shared pollinators carry pollen on different contact surfaces; shape the meadow with sunlight and rain.
-- **015 · Night Chorus** (`/night-chorus`) — inherited calls and listening windows shape pairings in a shared pond; influence their timing with warmth and shade.
-- **016 · Silver Shoals** (`/silver-shoals`) — two parent forms meet at a tidal confluence and produce viable, sterile hybrids; influence encounters with current and shelter.
-
-- **017 · Membrane Tide** (`/membrane-tide`) — drifting lipid patches bend and seal into vesicles. Swirl the fluid or drop a pebble to stretch and open nearby membranes.
-
 - **018 · Osmotic Glass** (`/osmotic-glass`) — colored molecules diffuse across a selective membrane as the chambers respond to osmotic pressure.
 - **019 · Mitotic Bloom** (`/mitotic-bloom`) — follow chromosomes and spindle fibers from interphase to two daughter cells.
 - **020 · Hyphal Network** (`/hyphal-network`) — grow a connected mycelium and follow cytoplasmic flow through septal pores.
-- **021 · Flagellar Drift** (`/flagellar-drift`) — three flagellar forms swim, mate, and pass down evolving propulsion traits.
+- **025 · Genesis — The Emergent Organism** (`/genesis`) — 6,400 independently migrating cells relay chemical waves and aggregate through local interactions. Enrich nutrients, release a pulse, inhibit signaling or introduce a current.
 
-- **022 · Termite** (`/termite`) — autonomous workers excavate soil and deposit pellets in a growing mound.
+**Archived — source retained, not in the active catalogue**
+
+010 Morphogenesis, 011 Chromatic Commons, 012 Island Evolution, 013 Vascular Garden,
+015 Night Chorus, 016 Silver Shoals, 017 Membrane Tide, 021 Flagellar Drift,
+022 Termite and 023 Diatom.
+
+The active catalogue contains fourteen worlds.
 
 **Future concepts — not yet implemented**
 
@@ -123,12 +111,10 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200/`. Current routes are `/`, `/ecosystem`,
-`/murmuration`, `/defensive-herd`, `/canopy`, `/abyssal-bloom`,
-`/synchrony`, `/reef`, `/microbial-commons`, `/neuroplasticity`,
-`/morphogenesis`, `/chromatic-commons`, `/island-evolution`, `/vascular-garden`, `/pollen-paths`, `/night-chorus`, `/silver-shoals`, `/membrane-tide`, `/osmotic-glass`, `/mitotic-bloom`, `/hyphal-network` and `/flagellar-drift`.
+Open `http://localhost:4200/`. The active routes and lazy previews derive from
+the simulation catalogue, including `/genesis`.
 
-**Optional procedural sound:** all twenty-one worlds offer distinct, quiet,
+**Optional procedural sound:** worlds offer distinct, quiet,
 ethereal synthesized ambience and event sounds such as bubbles, air sweeps,
 clicks, crackles and stylized animal calls. Simulation events are spaced and
 repeated events are grouped. Priority-safe queues and bounded voices keep dense

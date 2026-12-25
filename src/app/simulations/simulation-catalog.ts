@@ -275,6 +275,16 @@ const ALL_SIMULATIONS: readonly SimulationDefinition[] = [
     loadComponent: () => import('../features/termite/termite').then((m) => m.TermiteComponent),
   },
   {
+    id: 'genesis',
+    number: '025',
+    name: 'Genesis',
+    description:
+      'Thousands of migrating cells communicate through traveling chemical waves and spontaneously organize into temporary living collectives.',
+    path: '/genesis',
+    tags: ['Self-organization', 'Chemotaxis', 'Multicellularity'],
+    loadComponent: () => import('../features/genesis/genesis').then((m) => m.GenesisComponent),
+  },
+  {
     id: 'diatom',
     number: '023',
     name: 'Diatom',
