@@ -9,14 +9,14 @@ function profilesOf<T extends string>(record: Readonly<Record<T, unknown>>): rea
 }
 
 describe('World audio identity matrix', () => {
-  it('covers all twenty-four sound profiles with documented palette details', () => {
+  it('covers all twenty-five sound profiles with documented palette details', () => {
     const designProfiles = profilesOf(audioDesign);
     const matrixProfiles = profilesOf(audioIdentityMatrix);
     const bedProfiles = profilesOf(fieldBeds);
 
     expect(new Set(designProfiles)).toEqual(new Set(matrixProfiles));
     expect(new Set(designProfiles)).toEqual(new Set(bedProfiles));
-    expect(matrixProfiles).toHaveLength(24);
+    expect(matrixProfiles).toHaveLength(25);
 
     for (const profile of matrixProfiles) {
       const identity = audioIdentityMatrix[profile];
@@ -89,7 +89,7 @@ describe('Rendered world texture samples', () => {
 
   it('renders distinct bounded, non-silent stereo textures for every profile', () => {
     const signatures = new Set<string>();
-    expect(Object.keys(worldTextures)).toHaveLength(24);
+    expect(Object.keys(worldTextures)).toHaveLength(25);
     for (const profile of profilesOf(audioDesign)) {
       // Hold pitch and width constant to test the material itself.
       const buffer = createEvolvingTexture(context, 70, 0.65, profile);
@@ -111,7 +111,7 @@ describe('Rendered world texture samples', () => {
       expect(peak).toBeLessThanOrEqual(0.180001);
       signatures.add([energy, difference, movement].map((value) => value.toFixed(4)).join(':'));
     }
-    expect(signatures.size).toBe(24);
+    expect(signatures.size).toBe(25);
   });
 
   it('reproduces the same texture without consuming simulation randomness', () => {

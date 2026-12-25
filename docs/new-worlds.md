@@ -430,3 +430,36 @@ with bounded pulse cues and a quiet granular substrate; there is no musical
 track. Genesis is a stylized dimensionless model, not a calibrated species
 simulation. It does not simulate cell birth, mortality or the entire
 developmental life cycle, and density-derived groups are estimates.
+
+## Formicarium — The Underground Society (`/formicarium`)
+
+Formicarium is a two-colony, dimensionless social-insect population model.
+Each colony starts with 130 independent workers, 27 brood and a small founder
+nest. Workers change between excavation, nursing and foraging based on food,
+brood need, traffic and personal response thresholds. The two colonies share
+renewable surface resources, and return journeys reinforce a decaying
+colony-specific chemical trail.
+
+The underground habitat is a connected, incrementally excavated graph. A local
+candidate passage must fit existing soil and neighboring galleries. Workers
+must spend time at its advancing end before it becomes traversable. Moist or
+compacted soil changes work rate, not the finished shape directly. Brood requires
+time and nursing activity to mature; nurses physically carry immature brood to
+completed chambers. Food consumption, age and starvation govern worker survival.
+The two histories show worker populations independently.
+
+The cutaway renderer uses a deterministic, separately seeded mineral texture,
+layered recessed gallery walls, transparent food trails, distinct amber and
+obsidian ant sprites with articulated six-legged gait, and actual eggs, larvae,
+pupae and food loads. It is rendered in a native-device-resolution Canvas with
+cached terrain and excavation layers. It does not consume model randomness.
+
+**Tools:** Food patch enriches the surface; Moisten soil lowers temporary local
+excavation resistance; Compact soil increases it without removing existing
+galleries. Audio is opt-in and spatially tied to excavation and activity.
+
+**Limitations:** the graph is an abstraction, not a granular soil solver; no
+collapse or direct fighting is modeled. Queens are stationary abstract egg
+sources, time is accelerated, and the model emphasizes population dynamics and
+collective construction rather than genetic evolution or species-calibrated
+demographics.

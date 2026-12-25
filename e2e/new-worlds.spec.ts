@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const newWorlds = [
+  { title: 'Formicarium', path: '/formicarium', tool: 'Food patch', metric: 'WORKERS' },
   { title: 'Genesis', path: '/genesis', tool: 'Chemical pulse', metric: 'LIVING CELLS' },
   { title: 'Osmotic Glass', path: '/osmotic-glass', tool: 'Stir', metric: 'TRACER CROSSINGS' },
   { title: 'Mitotic Bloom', path: '/mitotic-bloom', tool: 'Focus cell', metric: 'FOCUSED PHASE' },
@@ -121,7 +122,7 @@ test('a hard reload picks a different featured world with a live preview', async
 test('world footers link directly between both simulation layouts', async ({ page }) => {
   await page.goto('/ecosystem');
   const catalogue = page.getByRole('navigation', { name: 'World catalogue' });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(15);
   await expect(catalogue.getByRole('link', { name: 'Predator–Prey Evolution' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -129,7 +130,7 @@ test('world footers link directly between both simulation layouts', async ({ pag
   await catalogue.getByRole('link', { name: 'Mitotic Bloom' }).click();
   await expect(page).toHaveURL(/\/mitotic-bloom$/);
   await expect(page.locator('canvas.world-canvas')).toBeInViewport({ ratio: 0.45 });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(15);
   await expect(catalogue.getByRole('link', { name: 'Mitotic Bloom' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -161,6 +162,7 @@ test('mobile viewport keeps every shared world and environmental controls usable
     '/mitotic-bloom',
     '/hyphal-network',
     '/genesis',
+    '/formicarium',
     '/murmuration',
     '/defensive-herd',
     '/canopy',
@@ -188,6 +190,7 @@ for (const route of [
   '/mitotic-bloom',
   '/hyphal-network',
   '/genesis',
+  '/formicarium',
   '/canopy',
   '/abyssal-bloom',
   '/synchrony',
@@ -648,5 +651,24 @@ test('Genesis: Canvas fallback is live when WebGL2 is unavailable', async ({ pag
     .locator('strong');
   const first = await activity.innerText();
   await expect(activity).not.toHaveText(first);
+  expect(errors).toEqual([]);
+});
+
+test('Formicarium: excavators enlarge the living nest and surface tools remain available', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/formicarium');
+  const metric = page.locator('.metric-grid .metric').filter({ hasText: 'GALLERIES' });
+  const count = async () => Number(await metric.locator('strong').textContent());
+  await expect(metric).toBeVisible();
+  const baseline = await count();
+  await expect.poll(count, { timeout: 18000 }).toBeGreaterThan(baseline);
+  const canvas = page.locator('canvas.world-canvas');
+  await page.getByRole('button', { name: 'Moisten soil', exact: true }).click();
+  await canvas.click();
+  await page.getByRole('button', { name: 'Compact soil', exact: true }).click();
+  await canvas.click();
   expect(errors).toEqual([]);
 });
