@@ -1,3 +1,4 @@
+import { InsectChorus } from './insect-chorus';
 import { SeededRandom } from '../simulation/seeded-random';
 import { audioDesign, toolSound } from './world-audio-design';
 import { DEFAULT_SOUND_LEVELS, normalizeSoundLevels, type SoundLevels } from './world-audio-volume';
@@ -213,6 +214,7 @@ export function worldOutputGain(percent: number): number {
 
 /** Procedural sound, driven by read-only scene observations. */
 export class WorldSoundscape {
+  private readonly insectChorus = new InsectChorus();
   private context?: AudioContext;
   private master?: GainNode;
   private ambienceVolume?: GainNode;
@@ -320,6 +322,14 @@ export class WorldSoundscape {
         new Float32Array(5),
         new Float32Array([0, 1, 0.19, 0.11, 0.032]),
       );
+
+      if (profile === 'twilight') {
+        this.applyMix();
+        await context.resume();
+        if (this.context !== context) return false;
+        if (!this.desiredActive) await context.suspend();
+        return true;
+      }
 
       this.addVoice(context, generatedBed, root, 'sine', 0.032);
       this.addVoice(context, generatedBed, root * 1.503, 'sine', 0.013);
@@ -464,11 +474,13 @@ export class WorldSoundscape {
   }
 
   cue(event: AudibleEvent): void {
+    if (this.profile === 'twilight') return;
     const now = this.playbackTime();
     if (now !== undefined && clamp(event.strength)) this.foley.add(event, now);
   }
 
   gesture(event: AudibleEvent, dragging: boolean, tool?: string, speed = 0): void {
+    if (this.profile === 'twilight') return;
     const now = this.playbackTime();
     if (now === undefined) return;
     const design = tool ? toolSound(this.profile, tool) : undefined;
@@ -601,6 +613,7 @@ export class WorldSoundscape {
   }
 
   clearCues(): void {
+    this.insectChorus.reset();
     this.foley.clear();
     this.activeVoices.clear();
     this.dampening = undefined;
@@ -873,6 +886,12 @@ export class WorldSoundscape {
 
   modulate(nowMs: number, scene: WorldAudioScene = { activity: 0, detail: 0 }): void {
     const context = this.context;
+    if (this.profile === 'twilight') {
+      if (context && this.playbackTime() !== undefined && this.eventsVolume) {
+        this.insectChorus.update(context, this.eventsVolume, scene.flashEmitters ?? []);
+      }
+      return;
+    }
     if (!context || context.state !== 'running' || context.currentTime - this.lastModulation < 0.14)
       return;
     const now = context.currentTime;

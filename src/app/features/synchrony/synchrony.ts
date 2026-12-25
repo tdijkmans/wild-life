@@ -47,7 +47,12 @@ const SYNCHRONY: WorldExperienceDefinition = {
   soundScene: (scene) => {
     const world = scene as SynchronyWorld;
     return {
-      layers: [{ level: 0.64 }, { level: ((1 - world.coherence) * world.activeFlashes) / 35 }],
+      flashEmitters: world.fireflies.map((fly) => ({
+        id: fly.id,
+        phase: fly.phase,
+        pan: (fly.x / world.width) * 2 - 1,
+        depth: fly.y / world.height,
+      })),
       activity: world.activeFlashes / Math.max(1, world.fireflies.length * 0.38),
       detail: world.coherence,
     };
