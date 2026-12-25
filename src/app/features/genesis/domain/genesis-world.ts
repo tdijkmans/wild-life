@@ -189,7 +189,26 @@ export class GenesisWorld implements InteractiveWorld {
         }
       });
     }
+    const cue: WorldAudioCue['kind'] =
+      kind === 'signal'
+        ? 'pulse'
+        : kind === 'nutrients'
+          ? 'dose'
+          : kind === 'inhibit'
+            ? 'hush'
+            : 'flow';
+    this.emitCue(cue, 0.42, (x / this.width) * 2 - 1);
     this.revision++;
+  }
+
+  private emitCue(kind: WorldAudioCue['kind'], strength: number, pan: number): void {
+    this.audioCues.push({
+      id: ++this.cueId,
+      kind,
+      strength: clamp(strength),
+      pan: clamp(pan, -1, 1),
+    });
+    if (this.audioCues.length > 24) this.audioCues.shift();
   }
 
   private brush(
@@ -443,13 +462,7 @@ export class GenesisWorld implements InteractiveWorld {
       this.pan += ((weightedX / waveMass / GENESIS_COLUMNS) * 2 - 1 - this.pan) * 0.11;
     }
     if (this.tick % 18 === 0 && excited > 80) {
-      this.audioCues.push({
-        id: ++this.cueId,
-        kind: 'pulse',
-        strength: clamp(this.activity * 0.65 + 0.16),
-        pan: clamp(this.pan, -1, 1),
-      });
-      if (this.audioCues.length > 24) this.audioCues.shift();
+      this.emitCue('pulse', this.activity * 0.65 + 0.16, this.pan);
     }
     this.deposit();
     this.revision++;
