@@ -18,8 +18,11 @@ The featured world is chosen at random on each app load. Each world opens at its
 - **Aquarium — experience life.** An immersive, visually spectacular world that
   remains interesting without interaction. The interface recedes; subtle gestures
   can shape events without interrupting the atmosphere.
-  The Display panel in every world offers Zen, Glance, and Discover presets,
-  individual information cards, and optional interaction.
+  Move or tap to reveal the compact Aquarium menu. Browse the active collection
+  using Previous, Next, or the world selector without leaving immersive mode.
+  Mix and Display use the same panel; Display offers Zen, Glance, and Discover
+  presets, individual information cards, and optional interaction. The menu and
+  HUD recede after five seconds of inactivity.
 - **Laboratory — understand life.** The same underlying world, with visible
   mechanisms, statistics, populations, histories, experiments and deterministic
   replay where supported.

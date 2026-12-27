@@ -1,5 +1,9 @@
 <div class="app-shell">
-  <header class="topbar">
+  <header
+    class="topbar"
+    [attr.inert]="aquariumMode() ? '' : null"
+    [attr.aria-hidden]="aquariumMode() ? 'true' : null"
+  >
     <div class="brand-section">
       <div class="mark" aria-hidden="true">
         <span class="mark-core"></span><span class="mark-ring"></span
@@ -52,7 +56,11 @@
     </div>
   </header>
 
-  <div class="page-intro">
+  <div
+    class="page-intro"
+    [attr.inert]="aquariumMode() ? '' : null"
+    [attr.aria-hidden]="aquariumMode() ? 'true' : null"
+  >
     <div>
       <div class="eyebrow">
         AN EXPERIMENT IN EMERGENCE <span class="eyebrow-rule"></span> NO TWO WORLDS THE SAME
@@ -71,7 +79,12 @@
     </div>
   </div>
 
-  <section class="experiment-panel" aria-label="Experiment controls">
+  <section
+    class="experiment-panel"
+    [attr.inert]="aquariumMode() ? '' : null"
+    [attr.aria-hidden]="aquariumMode() ? 'true' : null"
+    aria-label="Experiment controls"
+  >
     <div class="experiment-heading">
       <span class="experiment-kicker">EXPERIMENT / REPRODUCIBLE RUN</span>
       <span class="experiment-detail">SEED {{ seed() }} · {{ experimentTicks() }} TICKS</span>
@@ -188,23 +201,13 @@
         ></canvas>
         @if (aquariumMode()) {
           <app-aquarium-controls
-            [idle]="aquariumIdle()"
-            [open]="aquariumSettingsOpen()"
-            [preset]="aquariumPreset()"
-            [cards]="aquariumCards()"
-            [cardOptions]="aquariumCardOptions"
-            [interaction]="aquariumInteract()"
+            [controller]="aquarium"
             [tools]="aquariumTools"
             [tool]="mode()"
             [soundEnabled]="soundEnabled()"
             [soundBusy]="soundBusy()"
-            (displayToggle)="toggleAquariumSettings()"
-            (exit)="exitAquarium()"
             (soundToggle)="toggleSound()"
-            (interactionToggle)="toggleAquariumInteraction()"
-            (cardToggle)="toggleAquariumCard($event)"
             (toolSelect)="selectAquariumTool($event)"
-            (presetSelect)="setAquariumPreset($event)"
           />
           <div class="aquarium-cards" aria-label="Floating live statistics">
             @if (aquariumCards()['journal']) {
@@ -360,7 +363,11 @@
         </div>
         <div class="zoom-label">{{ (zoomLevel() * 100).toFixed(0) }}% <span>✛</span></div>
       </div>
-      <div class="under-world">
+      <div
+        class="under-world"
+        [attr.inert]="aquariumMode() ? '' : null"
+        [attr.aria-hidden]="aquariumMode() ? 'true' : null"
+      >
         <div class="interaction-status"><span class="pulse-small"></span> {{ interaction() }}</div>
         <span class="under-legend"
           ><span class="dot mint"></span> GRAZERS <span class="dot coral"></span> HUNTERS
@@ -368,6 +375,8 @@
         >
       </div>
       <app-ecosystem-timeline-card
+        [attr.inert]="aquariumMode() ? '' : null"
+        [attr.aria-hidden]="aquariumMode() ? 'true' : null"
         [chartMode]="chartMode()"
         (chartModeChange)="setChartMode($event)"
         (chartCanvasReady)="onTimelineChartCanvasReady($event)"
@@ -375,11 +384,16 @@
     </section>
 
     <app-ecosystem-insights-panel
+      [attr.inert]="aquariumMode() ? '' : null"
+      [attr.aria-hidden]="aquariumMode() ? 'true' : null"
       [stats]="stats()"
       [events]="events()"
       [generationLabel]="formatGeneration(stats().generations)"
       (sparkCanvasesReady)="onInsightsSparkCanvasesReady($event)"
     />
   </main>
-  <app-world-catalogue-footer />
+  <app-world-catalogue-footer
+    [attr.inert]="aquariumMode() ? '' : null"
+    [attr.aria-hidden]="aquariumMode() ? 'true' : null"
+  />
 </div>

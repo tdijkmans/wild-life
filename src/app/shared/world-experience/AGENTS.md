@@ -28,7 +28,9 @@ In addition to the repository root `AGENTS.md`:
   or consume their seeded random stream.
 - No `AudioContext` creation, audio playback or audio download before
   deliberate user activation. Sound defaults off and is never persisted
-  or enabled through autoplay.
+  or enabled through autoplay. Explicit world navigation inside an active
+  Aquarium may carry existing sound consent in memory to the destination;
+  a new route otherwise starts muted.
 - Honor explicit mute, simulation pause, tab visibility and component teardown.
   Close contexts and disconnect nodes when leaving a world.
 - Keep playback levels low, cap event queues, de-duplicate events by ID and

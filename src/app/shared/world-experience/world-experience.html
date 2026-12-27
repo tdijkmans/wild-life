@@ -8,7 +8,11 @@
   [class.reef]="definition().theme === 'reef'"
   [class.microbial]="definition().theme === 'microbial'"
 >
-  <header class="experience-header">
+  <header
+    class="experience-header"
+    [attr.inert]="aquarium() ? '' : null"
+    [attr.aria-hidden]="aquarium() ? 'true' : null"
+  >
     <a routerLink="/" class="brand" aria-label="WILD LIFE home">
       <span class="brand-orbit" aria-hidden="true">✳</span>
       WILD<span>LIFE</span><b>.</b>
@@ -29,7 +33,12 @@
     </div>
   </header>
 
-  <section class="opening" aria-label="World introduction">
+  <section
+    class="opening"
+    [attr.inert]="aquarium() ? '' : null"
+    [attr.aria-hidden]="aquarium() ? 'true' : null"
+    aria-label="World introduction"
+  >
     <div>
       <p class="eyebrow">
         <span class="live-dot"></span> AN AUTONOMOUS WORLD / OBSERVE · INFLUENCE · DISCOVER
@@ -99,24 +108,14 @@
       }
       @if (aquarium()) {
         <app-aquarium-controls
-          [idle]="display.idle()"
-          [open]="display.settingsOpen()"
-          [preset]="display.preset()"
-          [cards]="display.cards()"
-          [cardOptions]="display.cardOptions"
-          [interaction]="interactionEnabled()"
+          [controller]="display"
           [tools]="definition().tools"
           [tool]="selectedTool()"
           [soundAvailable]="!!definition().soundProfile"
           [soundEnabled]="soundEnabled()"
           [soundBusy]="soundBusy()"
-          (displayToggle)="display.toggleSettings()"
-          (exit)="display.exit()"
           (soundToggle)="toggleSound()"
-          (interactionToggle)="display.toggleInteraction()"
-          (cardToggle)="display.toggleCard($event)"
           (toolSelect)="chooseTool($event)"
-          (presetSelect)="display.setPreset($event)"
         />
         <div class="aquarium-readouts">
           @if (display.cards()['history']) {
@@ -149,7 +148,11 @@
       }
     </section>
 
-    <div class="lab-grid">
+    <div
+      class="lab-grid"
+      [attr.inert]="aquarium() ? '' : null"
+      [attr.aria-hidden]="aquarium() ? 'true' : null"
+    >
       <section class="lab-surface" aria-label="World controls">
         <div class="surface-head">
           <span class="eyebrow">01 / ENVIRONMENT</span>
@@ -241,7 +244,12 @@
         </div>
       </section>
     </div>
-    <section class="mechanisms" aria-label="How the world works">
+    <section
+      class="mechanisms"
+      [attr.inert]="aquarium() ? '' : null"
+      [attr.aria-hidden]="aquarium() ? 'true' : null"
+      aria-label="How the world works"
+    >
       <div class="mechanisms-heading">
         <p class="eyebrow">03 / UNDER THE SURFACE</p>
         <h2>Simple rules. <em>Unscripted outcomes.</em></h2>
@@ -258,5 +266,8 @@
     </section>
   </main>
 
-  <app-world-catalogue-footer />
+  <app-world-catalogue-footer
+    [attr.inert]="aquarium() ? '' : null"
+    [attr.aria-hidden]="aquarium() ? 'true' : null"
+  />
 </div>

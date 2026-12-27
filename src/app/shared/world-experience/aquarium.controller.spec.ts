@@ -1,4 +1,4 @@
-import { AquariumController } from './aquarium.controller';
+import { AQUARIUM_IDLE_MS, AquariumController } from './aquarium.controller';
 
 function setup() {
   const callbacks = {
@@ -105,21 +105,75 @@ describe('AquariumController', () => {
     controller.dispose();
   });
 
-  it('auto-hides idle controls, but keeps settings visible when open', async () => {
+  it('closes all menu levels on inactivity, except while a control is actively held', async () => {
     vi.useFakeTimers();
     const { controller } = setup();
     await controller.toggle();
-    vi.advanceTimersByTime(4201);
+    vi.advanceTimersByTime(AQUARIUM_IDLE_MS + 1);
     expect(controller.idle()).toBe(true);
     controller.toggleSettings();
-    expect(controller.settingsOpen()).toBe(true);
+    expect(controller.panel()).toBe('menu');
     expect(controller.idle()).toBe(false);
+    controller.setPanel('mix');
+    controller.hold('pointer', true);
     vi.advanceTimersByTime(10_000);
+    expect(controller.panel()).toBe('mix');
     expect(controller.idle()).toBe(false);
-    controller.toggleSettings();
-    vi.advanceTimersByTime(4201);
+    controller.hold('pointer', false);
+    vi.advanceTimersByTime(AQUARIUM_IDLE_MS + 1);
+    expect(controller.panel()).toBe('closed');
     expect(controller.idle()).toBe(true);
+    controller.wake();
+    expect(controller.idle()).toBe(false);
+    expect(controller.settingsOpen()).toBe(false);
+    controller.setPanel('display');
+    vi.advanceTimersByTime(AQUARIUM_IDLE_MS + 1);
+    expect(controller.panel()).toBe('closed');
     controller.dispose();
+  });
+
+  it('transfers native fullscreen and original scroll lock to a new route without requesting fullscreen again', async () => {
+    const source = setup();
+    const target = document.createElement('div');
+    source.controller.attach(source.frame, target);
+    document.body.style.overflow = 'scroll';
+    target.requestFullscreen = vi.fn(async () => {
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: target });
+    });
+    await source.controller.toggle();
+    source.controller.setPreset('discover');
+    source.controller.toggleCard('timeline');
+    source.controller.toggleInteraction();
+    expect(source.controller.prepareHandoff()).toBe(true);
+    source.controller.dispose();
+    const handoff = source.controller.takeHandoff();
+    expect(handoff).toBeDefined();
+    expect(document.body.style.overflow).toBe('hidden');
+    const destination = setup();
+    destination.controller.attach(destination.frame, target);
+    destination.controller.resume(handoff!);
+    expect(destination.controller.active()).toBe(true);
+    expect(destination.controller.usingNativeFullscreen).toBe(true);
+    expect(destination.controller.preset()).toBe('custom');
+    expect(destination.controller.cards()['timeline']).toBe(false);
+    expect(destination.controller.interactionEnabled()).toBe(false);
+    expect(target.requestFullscreen).toHaveBeenCalledTimes(1);
+    expect(source.controller.takeHandoff()).toBeUndefined();
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(destination.controller.active()).toBe(false);
+    expect(document.body.style.overflow).toBe('scroll');
+    destination.controller.dispose();
+  });
+
+  it('releases the scroll lock when a disposed handoff is not claimed', async () => {
+    const { controller } = setup();
+    document.body.style.overflow = 'auto';
+    await controller.toggle();
+    expect(controller.prepareHandoff()).toBe(true);
+    controller.dispose();
+    controller.cancelHandoff();
+    expect(document.body.style.overflow).toBe('auto');
   });
 
   it('disabling touch immediately revokes interaction and notifies its owner', async () => {
