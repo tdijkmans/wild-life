@@ -106,11 +106,13 @@ export class AquariumControlsComponent implements OnDestroy {
   protected keyActivity(event: KeyboardEvent): void {
     if (event.key === 'Escape') return;
     this.keyboardMode = true;
+    this.controller().wake();
     this.controller().hold('keyboard', this.controller().settingsOpen());
   }
 
   protected focusIn(event: FocusEvent): void {
     const target = event.target as HTMLElement;
+    this.controller().wake();
     this.controller().hold(
       'keyboard',
       this.controller().settingsOpen() &&

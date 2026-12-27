@@ -123,6 +123,8 @@ describe('AquariumController', () => {
     vi.advanceTimersByTime(AQUARIUM_IDLE_MS + 1);
     expect(controller.panel()).toBe('closed');
     expect(controller.idle()).toBe(true);
+    controller.hold('keyboard', false); // Focusout from the auto-removed panel.
+    expect(controller.idle()).toBe(true);
     controller.wake();
     expect(controller.idle()).toBe(false);
     expect(controller.settingsOpen()).toBe(false);

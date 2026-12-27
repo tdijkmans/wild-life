@@ -175,6 +175,9 @@ export class AquariumController {
   }
 
   hold(reason: string, held: boolean): void {
+    // Focusout may fire when an idle panel is removed. Releasing a hold that was
+    // never active must not wake the just-hidden interface.
+    if (held === this.holds.has(reason)) return;
     if (held) this.holds.add(reason);
     else this.holds.delete(reason);
     this.wake();
