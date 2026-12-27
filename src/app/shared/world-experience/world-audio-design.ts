@@ -219,6 +219,14 @@ export const audioIdentityMatrix: Readonly<Record<WorldSoundProfile, AudioIdenti
     procedural: 'Excitation controls stereo pulse swells and movement controls granular flow',
     microscopicSonification: true,
   },
+  silk: {
+    texture: 'Nocturnal air, taut silk and tiny wing movements',
+    spectrum: 'Quiet low air, dry fine fibers and high elastic resonances',
+    rhythm: 'Irregular repair strokes and brief spatial capture events',
+    semantic: 'Blossom/dew/breeze map to scatter/shimmer/flow-drag',
+    recording: 'Low filtered undergrowth beneath local sonification',
+    procedural: 'Spatial fiber plucks, stressed thread snaps and delicate trap cues',
+  },
   flagellar: {
     texture: 'Motile grain churn and propulsion drone',
     spectrum: 'Dual high turbulence bands over low rotor tone',
@@ -420,6 +428,14 @@ export const audioDesign = {
       ['tone', 97, 0, 0.023, 0.37],
     ],
     tools: { nutrients: 'dose', signal: 'pulse', inhibit: 'hush', current: ['flow', 475] },
+  },
+  silk: {
+    layers: [
+      ['air', 1040, 0, 0.039, 0.17],
+      ['grain', 2240, -0.22, 0.065, 1.63],
+      ['tone', 292, 0.26, 0.029, 0.41],
+    ],
+    tools: { blossom: 'scatter', dew: 'shimmer', breeze: ['flow', 740] },
   },
   flagellar: {
     layers: [

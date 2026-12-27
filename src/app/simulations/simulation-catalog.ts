@@ -285,6 +285,16 @@ const ALL_SIMULATIONS: readonly SimulationDefinition[] = [
     loadComponent: () => import('../features/genesis/genesis').then((m) => m.GenesisComponent),
   },
   {
+    id: 'silk',
+    number: '026',
+    name: 'Silk',
+    description:
+      'Spiders weave, hunt and repair intricate webs. Local prey availability selects inherited capture strategies across generations.',
+    path: '/silk',
+    tags: ['Orb webs', 'Predation', 'Evolution'],
+    loadComponent: () => import('../features/silk/silk').then((m) => m.SilkComponent),
+  },
+  {
     id: 'diatom',
     number: '023',
     name: 'Diatom',

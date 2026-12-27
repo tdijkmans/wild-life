@@ -430,3 +430,36 @@ with bounded pulse cues and a quiet granular substrate; there is no musical
 track. Genesis is a stylized dimensionless model, not a calibrated species
 simulation. It does not simulate cell birth, mortality or the entire
 developmental life cycle, and density-derived groups are estimates.
+
+## Silk — The Architecture of Predation (`/silk`)
+
+A seeded, two-dimensional orb-web ecology. Individual spiders choose available
+habitat openings according to nearby prey, nectar and dispersal distance. Each
+web has asymmetric anchor/frame threads, alternating radii and an expanding
+sticky capture spiral. Span, mesh density and reinforcement are independent
+normalized hereditary traits. The actual thread lengths determine silk cost.
+Only built, sufficiently intact spiral segments intercept swept insect paths,
+and a spider has to reach trapped prey before it escapes. Captures yield food;
+weather and insect impacts wear individual strands down. Spiders expend both
+energy and time constructing and repairing silk. Abandoned webs cease to
+capture and fade. No spider is automatically replaced after death.
+
+Energy-rich adults invest in a delayed brood if space appears available.
+Offspring disperse to free sites and inherit separately mutated traits. Prey
+supply and territorial occupancy therefore influence lineage success; neither
+the population trajectory nor the winning strategy is prescribed. Birth and
+mortality, retained silk, catches, escapes, repairs and generation are measured.
+Insect and spider accounting is tested with bounded long seeded runs.
+
+Blossom increases local prey supply, Dew slows silk wear, and Breeze redirects
+insects while increasing local strain. The high-resolution renderer presents
+the same physical strands with fine gradient-lit cores, transparent wings,
+dorsal markings, jointed legs and spatial capture highlights. The nocturnal
+sound palette layers quiet air, fiber and elastic resonance with localized
+trapping, repair and hatching cues using the existing optional sound engine.
+
+This is a biology-inspired evolutionary model, not a species-calibrated
+simulation: habitat supports are abstract sites, weather and energy use
+dimensionless rates, and mating is abstracted into energy-dependent broods.
+Extinction remains possible. Export/replay is not implemented for this world;
+seeded starts and fixed-tick intervention trajectories are deterministic.
