@@ -109,12 +109,21 @@ test('compact mobile CSS Aquarium closes idle menus, preserves slider gestures a
   const menu = root.getByRole('button', { name: menuName });
   await expect(root.locator('.aquarium-world-name')).toBeVisible();
   await menu.click();
-  const sound = root.getByRole('button', { name: 'Toggle aquarium sound' });
   const mix = root.getByRole('button', { name: 'Sound settings' });
-  const soundBox = (await sound.boundingBox())!;
-  const mixBox = (await mix.boundingBox())!;
+  await expect(root.getByRole('button', { name: 'Toggle aquarium sound' })).toBeVisible();
+  await expect(mix).toBeVisible();
+  // Read both rectangles in one browser layout frame, even during the panel entrance animation.
+  const [soundBox, mixBox] = await root.evaluate((el) => {
+    const sound = el.querySelector('[aria-label="Toggle aquarium sound"]')!;
+    const mix = el.querySelector('[aria-label="Sound settings"]')!;
+    return [sound, mix].map((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return { x, y, width, height };
+    });
+  });
   expect(soundBox.x + soundBox.width).toBeLessThan(mixBox.x);
   expect(soundBox.y).toBe(mixBox.y);
+  expect(soundBox.height).toBe(mixBox.height);
   await mix.click();
   const mixPanel = root.getByRole('region', { name: 'Aquarium sound mix' });
   const mixBounds = (await mixPanel.boundingBox())!;
