@@ -1,3 +1,4 @@
+import { AquariumNavigation } from './aquarium-navigation';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -9,7 +10,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WorldAudioControlsComponent } from './world-audio-controls';
 import { WorldAudioVolume } from './world-audio-volume';
 import { effect, inject } from '@angular/core';
@@ -56,6 +57,8 @@ export class WorldExperienceComponent implements AfterViewInit, OnDestroy {
 
   readonly metrics = signal<readonly WorldMetric[]>([]);
   readonly paused = signal(false);
+  private readonly aquariumNavigation = inject(AquariumNavigation);
+  private readonly aquariumRoute = inject(ActivatedRoute);
   readonly soundEnabled = signal(false);
   readonly soundBusy = signal(false);
   readonly speed = signal(1);
@@ -157,7 +160,15 @@ export class WorldExperienceComponent implements AfterViewInit, OnDestroy {
     this.observer = new ResizeObserver(() => this.scheduleResize());
     this.observer.observe(this.canvas.nativeElement);
     window.addEventListener('keydown', this.onKey);
-    this.display.attach(this.stage.nativeElement);
+    this.display.attach(this.stage.nativeElement, document.documentElement);
+    if (
+      this.aquariumNavigation.resume(
+        `/${this.aquariumRoute.snapshot.routeConfig?.path ?? ''}`,
+        this.display,
+      )
+    ) {
+      void this.toggleSound();
+    }
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 

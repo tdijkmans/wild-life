@@ -55,6 +55,7 @@ for (const world of newWorlds) {
     await expect(page.getByRole('status')).toContainText('seed 48502');
 
     await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
+    await page.getByRole('button', { name: 'Aquarium menu' }).click();
     await expect(page.locator('.stage.aquarium')).toBeVisible();
     await page.getByRole('button', { name: 'Display', exact: true }).click();
     await page.getByRole('button', { name: 'Toggle aquarium interaction' }).click();
@@ -63,6 +64,7 @@ for (const world of newWorlds) {
       'aria-pressed',
       'true',
     );
+    await page.getByRole('button', { name: 'Back to aquarium menu' }).click();
     await page.getByRole('button', { name: 'Exit aquarium' }).click();
     await expect(page.locator('.stage.aquarium')).toHaveCount(0);
   });
@@ -75,6 +77,7 @@ test('Aquarium Display presets, graph, and custom cards work in the shared world
   const opening = page.getByRole('button', { name: 'Open fullscreen aquarium' });
   await expect(opening).toBeInViewport();
   await opening.click();
+  await page.getByRole('button', { name: 'Aquarium menu' }).click();
   const cards = page.locator('dl[aria-label="Aquarium live statistics"] dt');
   const display = page.getByRole('button', { name: 'Display', exact: true });
   const panel = page.getByRole('region', { name: 'Aquarium display settings' });
@@ -94,8 +97,10 @@ test('Aquarium Display presets, graph, and custom cards work in the shared world
     'aria-pressed',
     'false',
   );
+  await page.getByRole('button', { name: 'Back to aquarium menu' }).click();
   await page.getByRole('button', { name: 'Exit aquarium' }).click();
   await opening.click();
+  await page.getByRole('button', { name: 'Aquarium menu' }).click();
   await expect(cards).toHaveCount(4);
   await display.click();
   await panel.getByRole('button', { name: 'Zen' }).click();
@@ -173,6 +178,7 @@ test('mobile viewport keeps every shared world and environmental controls usable
     await expect(page.locator('canvas.world-canvas')).toBeVisible();
     await expect(page.getByRole('region', { name: 'World controls' })).toBeVisible();
     await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
+    await page.getByRole('button', { name: 'Aquarium menu' }).click();
     await expect(page.locator('.stage.aquarium')).toBeVisible();
     await page.getByRole('button', { name: 'Exit aquarium' }).click();
     await expect(page.locator('.stage.aquarium')).toHaveCount(0);
@@ -205,6 +211,7 @@ for (const route of [
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
+    await page.getByRole('button', { name: 'Aquarium menu' }).click();
     const aquariumToggle = page.getByRole('button', { name: 'Toggle aquarium sound' });
     await expect(aquariumToggle).toHaveAttribute('aria-pressed', 'true');
     await aquariumToggle.click();
@@ -300,12 +307,13 @@ test('global sound settings persist and independently control the real audio mix
   await master.press('End');
 
   await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
-  const aquarium = page.locator('.aquarium-toolbar');
+  await page.getByRole('button', { name: 'Aquarium menu' }).click();
+  const aquarium = page.locator('app-aquarium-controls');
   await aquarium.getByLabel('Sound settings').click();
   const aquariumAmbience = aquarium.getByRole('slider', { name: 'Ambience' });
   await expect(aquariumAmbience).toHaveValue('100');
   await aquariumAmbience.press('ArrowLeft');
-  await aquariumAmbience.press('Escape');
+  await aquarium.getByRole('button', { name: 'Back to aquarium menu' }).click();
   await expect(aquariumAmbience).toBeHidden();
   await aquarium.getByRole('button', { name: 'Exit aquarium' }).click();
   await expect(aquarium).toHaveCount(0);
@@ -575,6 +583,7 @@ test('seeded world metrics stay stable while paused as sound toggles in and out'
   await page.getByRole('button', { name: 'Toggle sound', exact: true }).click();
   await expect.poll(structuralCounts).toEqual(baseline);
   await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
+  await page.getByRole('button', { name: 'Aquarium menu' }).click();
   await page.getByRole('button', { name: 'Toggle aquarium sound' }).click();
   await expect.poll(structuralCounts).toEqual(baseline);
 });

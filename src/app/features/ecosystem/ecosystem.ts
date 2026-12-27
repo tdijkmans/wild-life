@@ -1,7 +1,8 @@
+import { AquariumNavigation } from '../../shared/world-experience/aquarium-navigation';
 import { WorldSoundscape } from '../../shared/world-experience/world-soundscape';
 import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WorldAudioControlsComponent } from '../../shared/world-experience/world-audio-controls';
 import { WorldAudioVolume } from '../../shared/world-experience/world-audio-volume';
 import { effect, inject } from '@angular/core';
@@ -79,6 +80,8 @@ export class EcosystemComponent implements AfterViewInit, OnDestroy {
   private readonly audioVolume = inject(WorldAudioVolume);
   private readonly syncSoundMix = effect(() => this.soundscape.setMix(this.audioVolume.levels()));
 
+  private readonly aquariumNavigation = inject(AquariumNavigation);
+  private readonly aquariumRoute = inject(ActivatedRoute);
   readonly soundEnabled = signal(false);
   readonly soundBusy = signal(false);
   private heardBirths = 0;
@@ -185,7 +188,7 @@ export class EcosystemComponent implements AfterViewInit, OnDestroy {
   readonly showGuide = signal(false);
   readonly interaction = signal('Leave a little life behind.');
   readonly zoomLevel = signal(1);
-  private readonly aquarium = new AquariumController(
+  readonly aquarium = new AquariumController(
     {
       onEnter: () => {
         this.showGuide.set(false);
@@ -328,7 +331,15 @@ export class EcosystemComponent implements AfterViewInit, OnDestroy {
     this.resizeObserver.observe(this.worldCanvas.nativeElement);
     window.addEventListener('keydown', this.keyHandler);
     document.addEventListener('visibilitychange', this.soundVisibility);
-    this.aquarium.attach(this.worldFrame.nativeElement);
+    this.aquarium.attach(this.worldFrame.nativeElement, document.documentElement);
+    if (
+      this.aquariumNavigation.resume(
+        `/${this.aquariumRoute.snapshot.routeConfig?.path ?? ''}`,
+        this.aquarium,
+      )
+    ) {
+      void this.toggleSound();
+    }
     this.onResize();
     this.runner.start();
   }

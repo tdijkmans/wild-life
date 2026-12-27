@@ -19,10 +19,12 @@ test('pause, playback speed and Aquarium settings work in a real browser', async
   await expect(page.getByRole('button', { name: 'Change simulation speed' })).toContainText('2×');
 
   await page.getByRole('button', { name: 'Open fullscreen aquarium' }).click();
+  await page.getByRole('button', { name: 'Aquarium menu' }).click();
   await expect(page.locator('.world-frame.aquarium-active')).toBeVisible();
   await page.getByRole('button', { name: /Display/ }).click();
   await expect(page.getByRole('region', { name: 'Aquarium display settings' })).toBeVisible();
   await page.getByRole('button', { name: /Discover/ }).click();
+  await page.getByRole('button', { name: 'Back to aquarium menu' }).click();
   await page.getByRole('button', { name: /Exit/ }).click();
   await expect(page.locator('.world-frame.aquarium-active')).toHaveCount(0);
 });

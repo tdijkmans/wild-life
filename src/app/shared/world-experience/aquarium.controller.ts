@@ -1,7 +1,9 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 
 export type DisplayPreset = 'zen' | 'glance' | 'discover';
 export type AquariumPreset = DisplayPreset | 'custom';
+export type AquariumPanel = 'closed' | 'menu' | 'mix' | 'display';
+export const AQUARIUM_IDLE_MS = 5000;
 
 export interface AquariumCardOption {
   readonly id: string;
@@ -18,19 +20,32 @@ interface AquariumCallbacks {
   onDisplayChanged(): void;
 }
 
-/** Owns Aquarium display state, fullscreen lifecycle and auto-hidden controls. */
+export interface AquariumHandoff {
+  readonly fullscreenTarget: HTMLElement;
+  readonly native: boolean;
+  readonly priorOverflow: string;
+  readonly preset: AquariumPreset;
+  readonly cards: Readonly<Record<string, boolean>>;
+  readonly basePreset: DisplayPreset;
+}
+
+/** Owns per-world display state, fullscreen lifecycle and auto-hidden controls. */
 export class AquariumController {
   readonly active = signal(false);
-  readonly settingsOpen = signal(false);
+  readonly panel = signal<AquariumPanel>('closed');
+  readonly settingsOpen = computed(() => this.panel() !== 'closed');
   readonly idle = signal(false);
   readonly interactionEnabled = signal(false);
   readonly preset = signal<AquariumPreset>('zen');
   readonly cards = signal<Readonly<Record<string, boolean>>>({});
 
-  private frame?: HTMLElement;
+  private fullscreenTarget?: HTMLElement;
   private fullscreenIsNative = false;
   private priorBodyOverflow: string | null = null;
   private chromeTimer?: ReturnType<typeof setTimeout>;
+  private readonly holds = new Set<string>();
+  private basePreset: DisplayPreset = 'zen';
+  private handoff?: AquariumHandoff;
   private disposed = false;
 
   constructor(
@@ -53,13 +68,14 @@ export class AquariumController {
     return this.fullscreenIsNative;
   }
 
-  attach(frame: HTMLElement): void {
-    this.frame = frame;
+  /** Use a stable fullscreen target in the SPA so a routed world can be replaced. */
+  attach(frame: HTMLElement, fullscreenTarget = frame): void {
+    this.fullscreenTarget = fullscreenTarget;
     document.addEventListener('fullscreenchange', this.fullscreenHandler);
   }
 
   private readonly fullscreenHandler = (): void => {
-    if (this.fullscreenIsNative && document.fullscreenElement !== this.frame) {
+    if (this.fullscreenIsNative && document.fullscreenElement !== this.fullscreenTarget) {
       this.finishExit();
     }
     this.requestResize();
@@ -71,25 +87,34 @@ export class AquariumController {
     });
   }
 
+  private enter(): void {
+    this.callbacks.onEnter();
+    this.interactionEnabled.set(false);
+    this.panel.set('closed');
+    this.holds.clear();
+    this.active.set(true);
+    this.wake();
+  }
+
   async toggle(): Promise<void> {
     if (this.active()) {
       this.exit();
       return;
     }
-    if (this.disposed || !this.frame) return;
+    if (this.disposed || !this.fullscreenTarget) return;
 
-    this.callbacks.onEnter();
-    this.interactionEnabled.set(false);
-    this.settingsOpen.set(false);
     this.priorBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    this.active.set(true);
-    this.wake();
+    this.enter();
 
-    if (this.frame.requestFullscreen) {
+    if (this.fullscreenTarget.requestFullscreen) {
       try {
-        await this.frame.requestFullscreen();
-        this.fullscreenIsNative = this.active() && document.fullscreenElement === this.frame;
+        await this.fullscreenTarget.requestFullscreen();
+        this.fullscreenIsNative =
+          this.active() && document.fullscreenElement === this.fullscreenTarget;
+        if (!this.active() && document.fullscreenElement === this.fullscreenTarget) {
+          void document.exitFullscreen?.().catch(() => {});
+        }
       } catch {
         // Native fullscreen can be denied (notably on iOS); CSS remains immersive.
         this.fullscreenIsNative = false;
@@ -100,7 +125,8 @@ export class AquariumController {
 
   exit(): void {
     if (!this.active()) return;
-    if (document.fullscreenElement === this.frame && document.exitFullscreen) {
+    this.handoff = undefined;
+    if (document.fullscreenElement === this.fullscreenTarget && document.exitFullscreen) {
       void document.exitFullscreen().then(
         () => this.finishExit(),
         () => this.finishExit(),
@@ -110,18 +136,28 @@ export class AquariumController {
     }
   }
 
-  private finishExit(): void {
-    if (!this.active()) return;
+  private restoreOverflow(): void {
     if (this.priorBodyOverflow !== null) {
       document.body.style.overflow = this.priorBodyOverflow;
       this.priorBodyOverflow = null;
     }
+  }
+
+  private resetChrome(): void {
     this.active.set(false);
-    this.settingsOpen.set(false);
+    this.panel.set('closed');
     this.idle.set(false);
     this.interactionEnabled.set(false);
     this.fullscreenIsNative = false;
+    this.holds.clear();
     clearTimeout(this.chromeTimer);
+  }
+
+  private finishExit(): void {
+    if (!this.active()) return;
+    this.handoff = undefined;
+    this.restoreOverflow();
+    this.resetChrome();
     this.callbacks.onExit();
     this.requestResize();
   }
@@ -130,17 +166,34 @@ export class AquariumController {
     if (!this.active()) return;
     this.idle.set(false);
     clearTimeout(this.chromeTimer);
-    if (!this.settingsOpen()) {
-      this.chromeTimer = setTimeout(() => this.idle.set(true), 4200);
+    if (!this.holds.size) {
+      this.chromeTimer = setTimeout(() => {
+        this.panel.set('closed');
+        this.idle.set(true);
+      }, AQUARIUM_IDLE_MS);
     }
   }
 
-  toggleSettings(): void {
-    this.settingsOpen.update((value) => !value);
+  hold(reason: string, held: boolean): void {
+    // Focusout may fire when an idle panel is removed. Releasing a hold that was
+    // never active must not wake the just-hidden interface.
+    if (held === this.holds.has(reason)) return;
+    if (held) this.holds.add(reason);
+    else this.holds.delete(reason);
     this.wake();
   }
 
+  setPanel(panel: AquariumPanel): void {
+    this.panel.set(panel);
+    this.wake();
+  }
+
+  toggleSettings(): void {
+    this.setPanel(this.settingsOpen() ? 'closed' : 'menu');
+  }
+
   setPreset(value: DisplayPreset): void {
+    this.basePreset = value;
     this.preset.set(value);
     this.cards.set(this.cardsFor(value));
     this.callbacks.onDisplayChanged();
@@ -159,19 +212,76 @@ export class AquariumController {
     this.wake();
   }
 
+  /** Reserve a single handoff; only successful Aquarium navigation may consume it. */
+  prepareHandoff(): boolean {
+    if (!this.active() || !this.fullscreenTarget || this.priorBodyOverflow === null) return false;
+    this.handoff = {
+      fullscreenTarget: this.fullscreenTarget,
+      native: this.fullscreenIsNative,
+      priorOverflow: this.priorBodyOverflow,
+      preset: this.preset(),
+      cards: this.cards(),
+      basePreset: this.basePreset,
+    };
+    return true;
+  }
+
+  takeHandoff(): AquariumHandoff | undefined {
+    if (!this.disposed) return undefined;
+    const handoff = this.handoff;
+    this.handoff = undefined;
+    return handoff;
+  }
+
+  cancelHandoff(): void {
+    const abandoned = this.takeHandoff();
+    this.handoff = undefined;
+    if (!abandoned) return;
+    document.body.style.overflow = abandoned.priorOverflow;
+    if (document.fullscreenElement === abandoned.fullscreenTarget) {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+  }
+
+  resume(handoff: AquariumHandoff): boolean {
+    if (handoff.native && document.fullscreenElement !== handoff.fullscreenTarget) {
+      // The visitor or browser exited native fullscreen while the route was being loaded.
+      document.body.style.overflow = handoff.priorOverflow;
+      return false;
+    }
+    this.priorBodyOverflow = handoff.priorOverflow;
+    document.body.style.overflow = 'hidden';
+    this.fullscreenIsNative = document.fullscreenElement === this.fullscreenTarget;
+    this.basePreset = handoff.basePreset;
+    this.preset.set(handoff.preset);
+    const defaults = this.cardsFor(handoff.basePreset);
+    // Translate custom selections only for cards shared by both worlds.
+    this.cards.set(
+      handoff.preset === 'custom'
+        ? Object.fromEntries(
+            this.cardOptions.map((card) => [card.id, handoff.cards[card.id] ?? defaults[card.id]]),
+          )
+        : this.cardsFor(handoff.preset),
+    );
+    this.enter();
+    this.callbacks.onDisplayChanged();
+    this.requestResize();
+    return true;
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     document.removeEventListener('fullscreenchange', this.fullscreenHandler);
-    clearTimeout(this.chromeTimer);
-    if (document.fullscreenElement === this.frame && document.exitFullscreen) {
-      void document.exitFullscreen().catch(() => {});
-    }
-    if (this.priorBodyOverflow !== null) {
-      document.body.style.overflow = this.priorBodyOverflow;
+    if (!this.handoff) {
+      if (document.fullscreenElement === this.fullscreenTarget && document.exitFullscreen) {
+        void document.exitFullscreen().catch(() => {});
+      }
+      this.restoreOverflow();
+    } else {
+      // The next controller takes responsibility for the original scroll lock and native target.
       this.priorBodyOverflow = null;
     }
-    this.fullscreenIsNative = false;
-    this.active.set(false);
+    this.resetChrome();
   }
 }

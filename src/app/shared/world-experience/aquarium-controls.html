@@ -1,114 +1,225 @@
-<div (keydown.space)="$event.stopPropagation()">
-  <div class="aquarium-hud" [class.aquarium-hud-idle]="idle() && !open()">
-    <div class="aquarium-brand" aria-hidden="true">
-      <span class="aquarium-brand-dot"></span> WILD <span> / A LIVING WORLD</span>
+<div
+  (keydown.space)="$event.stopPropagation()"
+  (keydown.escape)="escape($event)"
+  (keydown)="keyActivity($event)"
+  (wheel)="controller().wake()"
+  (focusin)="focusIn($event)"
+  (focusout)="focusOut($event)"
+  (pointerdown)="pointerDown()"
+>
+  <div class="aquarium-hud" [class.aquarium-hud-idle]="controller().idle()">
+    <div class="aquarium-brand">
+      <span class="aquarium-brand-dot" aria-hidden="true"></span>
+      <strong>WILD LIFE</strong><span class="aquarium-brand-divider" aria-hidden="true">/</span>
+      <span class="aquarium-world-name">{{ worldName }}</span>
     </div>
-    <div class="aquarium-toolbar" role="group" aria-label="Aquarium controls">
-      @if (soundAvailable()) {
-        <app-world-audio-controls
-          [aquarium]="true"
-          [enabled]="soundEnabled()"
-          [busy]="soundBusy()"
-          (soundToggle)="soundToggle.emit()"
-        />
-      }
-      <button
-        #display
-        type="button"
-        class="aquarium-ui-button"
-        (click)="displayToggle.emit()"
-        [attr.aria-expanded]="open()"
-        [attr.aria-controls]="open() ? 'aquarium-settings' : null"
-      >
-        <span aria-hidden="true">◈</span> Display
-      </button>
-      <button
-        type="button"
-        class="aquarium-ui-button aquarium-exit"
-        aria-label="Exit aquarium"
-        (click)="exit.emit()"
-      >
-        <span aria-hidden="true">✕</span> Exit
-      </button>
-    </div>
+    <button
+      type="button"
+      class="aquarium-ui-button aquarium-menu-button"
+      aria-label="Aquarium menu"
+      [attr.aria-expanded]="controller().settingsOpen()"
+      [attr.aria-controls]="controller().settingsOpen() ? 'aquarium-settings' : null"
+      (click)="toggleMenu()"
+    >
+      <span aria-hidden="true">☰</span> Menu
+    </button>
   </div>
-  @if (open()) {
+  @if (controller().settingsOpen()) {
     <section
       id="aquarium-settings"
       class="aquarium-settings"
-      aria-label="Aquarium display settings"
+      [attr.aria-label]="
+        controller().panel() === 'display'
+          ? 'Aquarium display settings'
+          : controller().panel() === 'mix'
+            ? 'Aquarium sound mix'
+            : 'Aquarium controls'
+      "
     >
       <div class="aquarium-settings-header">
-        <h2>Display atmosphere</h2>
+        @if (controller().panel() !== 'menu') {
+          <button
+            type="button"
+            class="aquarium-icon-button aquarium-back"
+            aria-label="Back to aquarium menu"
+            (click)="back()"
+          >
+            ←
+          </button>
+        }
+        <h2>
+          {{
+            controller().panel() === 'display'
+              ? 'Display'
+              : controller().panel() === 'mix'
+                ? 'Sound mix'
+                : 'Aquarium'
+          }}
+        </h2>
         <button
           type="button"
-          class="aquarium-close"
-          (click)="close()"
-          aria-label="Close display settings"
+          class="aquarium-icon-button aquarium-close"
+          aria-label="Close aquarium menu"
+          (click)="show('closed', '.aquarium-menu-button')"
         >
           ×
         </button>
       </div>
-      <div class="aquarium-control-caption">VIEW PRESETS</div>
-      <div class="aquarium-presets" role="group" aria-label="Information level">
-        @for (option of presets; track option.id) {
-          <button
-            type="button"
-            [class.is-active]="preset() === option.id"
-            [attr.aria-pressed]="preset() === option.id"
-            (click)="presetSelect.emit(option.id)"
-          >
-            <i aria-hidden="true">{{ option.symbol }}</i>
-            <span>{{ option.title }}</span>
-          </button>
-        }
-      </div>
-      <div class="aquarium-control-caption aquarium-divider">SHOW INFORMATION CARDS</div>
-      @for (card of cardOptions(); track card.id) {
-        <button
-          type="button"
-          class="aquarium-toggle-row"
-          (click)="cardToggle.emit(card.id)"
-          [attr.aria-pressed]="cards()[card.id]"
-        >
-          <span
-            ><strong>{{ card.title }}</strong
-            ><small>{{ card.subtitle }}</small></span
-          >
-          <span class="aquarium-switch" [class.on]="cards()[card.id]" aria-hidden="true"
-            ><i></i
-          ></span>
-        </button>
-      }
-      <button
-        type="button"
-        class="aquarium-interact"
-        aria-label="Toggle aquarium interaction"
-        (click)="interactionToggle.emit()"
-        [attr.aria-pressed]="interaction()"
-      >
-        <span
-          >Allow touch to shape the world
-          <small>{{ interaction() ? 'Interaction enabled' : 'View only' }}</small></span
-        >
-        <span class="aquarium-switch" [class.on]="interaction()" aria-hidden="true"><i></i></span>
-      </button>
-      @if (interaction()) {
-        <div class="aquarium-mini-tools" role="group" aria-label="Interaction tool">
-          @for (option of tools(); track option.id) {
+      <div class="aquarium-panel-content" [attr.data-panel]="controller().panel()">
+        @switch (controller().panel()) {
+          @case ('menu') {
+            <label for="aquarium-world" class="aquarium-control-caption">WORLD</label>
+            <select
+              id="aquarium-world"
+              [value]="path"
+              (change)="selectWorld($event)"
+              [disabled]="navigation.busy() || soundBusy()"
+            >
+              @for (world of worlds; track world.id) {
+                <option [value]="world.path" [selected]="world.path === path">
+                  {{ world.name }}
+                </option>
+              }
+            </select>
+            <div class="aquarium-button-row">
+              <button
+                type="button"
+                class="aquarium-ui-button"
+                aria-label="Previous world"
+                [disabled]="!previous || navigation.busy() || soundBusy()"
+                (click)="go(previous)"
+              >
+                <span aria-hidden="true">←</span> Previous
+              </button>
+              <button
+                type="button"
+                class="aquarium-ui-button"
+                aria-label="Next world"
+                [disabled]="!next || navigation.busy() || soundBusy()"
+                (click)="go(next)"
+              >
+                Next <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div class="aquarium-divider"></div>
+            @if (soundAvailable()) {
+              <div class="aquarium-button-row">
+                <button
+                  type="button"
+                  class="aquarium-ui-button"
+                  aria-label="Toggle aquarium sound"
+                  [attr.aria-pressed]="soundEnabled()"
+                  [disabled]="soundBusy()"
+                  (click)="soundToggle.emit()"
+                >
+                  <span aria-hidden="true">♫</span> Sound {{ soundEnabled() ? 'on' : 'off' }}
+                </button>
+                <button
+                  type="button"
+                  class="aquarium-ui-button aquarium-mix-button"
+                  aria-label="Sound settings"
+                  (click)="show('mix', '.aquarium-back')"
+                >
+                  <span aria-hidden="true">≋</span> Mix
+                </button>
+              </div>
+            }
             <button
               type="button"
-              [class.is-active]="tool() === option.id"
-              [attr.aria-pressed]="tool() === option.id"
-              [title]="option.description"
-              (click)="toolSelect.emit(option.id)"
+              class="aquarium-ui-button aquarium-display-button"
+              (click)="show('display', '.aquarium-back')"
             >
-              <span aria-hidden="true">{{ option.symbol }}</span> {{ option.title }}
+              <span aria-hidden="true">◈</span> Display
+              <span class="aquarium-chevron" aria-hidden="true">›</span>
             </button>
+            <div class="aquarium-divider"></div>
+            <button
+              type="button"
+              class="aquarium-ui-button aquarium-exit"
+              aria-label="Exit aquarium"
+              (click)="controller().exit()"
+            >
+              <span aria-hidden="true">✕</span> Exit Aquarium
+            </button>
+            @if (navigation.failed()) {
+              <p class="aquarium-help" role="status">Unable to open the world. Please try again.</p>
+            }
           }
-        </div>
-      }
-      <div class="aquarium-help">Move or tap to reveal controls · F / Esc to leave</div>
+          @case ('mix') {
+            <app-world-sound-mix />
+          }
+          @case ('display') {
+            <div class="aquarium-control-caption">VIEW PRESETS</div>
+            <div class="aquarium-presets" role="group" aria-label="Information level">
+              @for (option of presets; track option.id) {
+                <button
+                  type="button"
+                  [class.is-active]="controller().preset() === option.id"
+                  [attr.aria-pressed]="controller().preset() === option.id"
+                  (click)="controller().setPreset(option.id)"
+                >
+                  <i aria-hidden="true">{{ option.symbol }}</i><span>{{ option.title }}</span>
+                </button>
+              }
+            </div>
+            <div class="aquarium-divider"></div>
+            <div class="aquarium-control-caption">SHOW INFORMATION CARDS</div>
+            @for (card of controller().cardOptions; track card.id) {
+              <button
+                type="button"
+                class="aquarium-toggle-row"
+                (click)="controller().toggleCard(card.id)"
+                [attr.aria-pressed]="controller().cards()[card.id]"
+              >
+                <span
+                  ><strong>{{ card.title }}</strong
+                  ><small>{{ card.subtitle }}</small></span
+                ><span
+                  class="aquarium-switch"
+                  [class.on]="controller().cards()[card.id]"
+                  aria-hidden="true"
+                  ><i></i
+                ></span>
+              </button>
+            }
+            <div class="aquarium-divider"></div>
+            <button
+              type="button"
+              class="aquarium-toggle-row"
+              aria-label="Toggle aquarium interaction"
+              (click)="controller().toggleInteraction()"
+              [attr.aria-pressed]="controller().interactionEnabled()"
+            >
+              <span
+                ><strong>Allow touch to shape the world</strong
+                ><small>{{
+                  controller().interactionEnabled() ? 'Interaction enabled' : 'View only'
+                }}</small></span
+              ><span
+                class="aquarium-switch"
+                [class.on]="controller().interactionEnabled()"
+                aria-hidden="true"
+                ><i></i
+              ></span>
+            </button>
+            @if (controller().interactionEnabled()) {
+              <div class="aquarium-mini-tools" role="group" aria-label="Interaction tool">
+                @for (option of tools(); track option.id) {
+                  <button
+                    type="button"
+                    [class.is-active]="tool() === option.id"
+                    [attr.aria-pressed]="tool() === option.id"
+                    [title]="option.description"
+                    (click)="toolSelect.emit(option.id)"
+                  >
+                    <span aria-hidden="true">{{ option.symbol }}</span> {{ option.title }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        }
+      </div>
     </section>
   }
 </div>
