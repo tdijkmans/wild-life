@@ -672,7 +672,7 @@ test('Silk: capture and repair metrics evolve and the fine web remains visible a
   const canvas = page.locator('canvas.world-canvas');
   const prey = page.locator('.metric-grid .metric').filter({ hasText: 'INSECTS' });
   await expect(canvas).toBeVisible();
-  await expect(prey).toContainText(/\b[1-9]\d* eaten/);
+  await expect(prey.locator('small')).toHaveText(/^[1-9]\d* eaten/);
   await page.getByRole('button', { name: 'Pause or resume simulation' }).click();
   const metrics = await page.locator('.metric-grid .metric strong').allTextContents();
   const filamentPixels = () =>

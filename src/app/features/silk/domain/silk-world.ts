@@ -202,6 +202,9 @@ export class SilkWorld extends LivingWorld {
 
   influence(kind: string, x: number, y: number, dx: number, dy: number): void {
     if (!this.field(kind, x, y, TOOL_IDS, dx, dy)) return;
+    this.cue(kind === 'blossom' ? 'scatter' : kind === 'dew' ? 'shimmer' : 'flow', 0.42, x, {
+      depth: y / this.height,
+    });
     if (kind === 'breeze') {
       // A gentle push alters incoming prey and causes extra local strain during the gust.
       for (const insect of this.insects) {

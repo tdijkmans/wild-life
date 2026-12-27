@@ -166,6 +166,9 @@ describe('Silk ecology', () => {
     world.influence('dew', NaN, 0, 0, 0);
     world.influence('breeze', -1, 0, 0, 0);
     expect(world.fields).toHaveLength(0);
+    expect(world.audioCues).toHaveLength(0);
+    world.influence('blossom', 300, 360, 0, 0);
+    expect(world.audioCues.at(-1)).toMatchObject({ kind: 'scatter', pan: -0.5, depth: 0.5 });
     for (let i = 0; i < 40; i++) world.influence('dew', 300, 300, 0, 0);
     expect(world.fields).toHaveLength(20);
   });
