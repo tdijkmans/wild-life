@@ -522,25 +522,25 @@ export class SilkWorld extends LivingWorld {
     const generation = this.spiders.reduce((max, spider) => Math.max(max, spider.generation), 0);
     return [
       {
-        label: 'Spiders',
+        label: 'SPIDERS',
         value: String(count),
         note: `${this.births} hatched · ${this.deaths} lost`,
         tone: 'gold',
       },
       {
-        label: 'Insects',
+        label: 'INSECTS',
         value: String(this.insects.length),
         note: `${this.catches} eaten · ${this.escapes} escaped`,
         tone: 'mint',
       },
       {
-        label: 'Web integrity',
+        label: 'WEB INTEGRITY',
         value: `${Math.round(integrity * 100)}%`,
         note: `${this.repairs} strands restored`,
         tone: 'blue',
       },
       {
-        label: 'Generation',
+        label: 'GENERATION',
         value: String(generation),
         note: `Mean mesh density ${Math.round(mesh * 100)}%`,
         tone: 'coral',

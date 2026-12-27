@@ -71,16 +71,27 @@ export class SilkRenderer extends LivingCanvas<SilkWorld> {
     vignette.addColorStop(1, 'rgba(2,5,9,.84)');
     c.fillStyle = vignette;
     c.fillRect(0, 0, W, H);
+    // Keep portrait aspect-fit margins continuous with the habitat, rather than a hard letterbox.
+    const vertical = c.createLinearGradient(0, 0, 0, H);
+    vertical.addColorStop(0, '#070d13');
+    vertical.addColorStop(0.055, 'rgba(7,13,19,0)');
+    vertical.addColorStop(0.945, 'rgba(7,13,19,0)');
+    vertical.addColorStop(1, '#070d13');
+    c.fillStyle = vertical;
+    c.fillRect(0, 0, W, H);
+    const horizontal = c.createLinearGradient(0, 0, W, 0);
+    horizontal.addColorStop(0, '#070d13');
+    horizontal.addColorStop(0.035, 'rgba(7,13,19,0)');
+    horizontal.addColorStop(0.965, 'rgba(7,13,19,0)');
+    horizontal.addColorStop(1, '#070d13');
+    c.fillStyle = horizontal;
+    c.fillRect(0, 0, W, H);
   }
 
   render(): void {
     const c = this.ctx;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    const sky = c.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
-    sky.addColorStop(0, '#070e13');
-    sky.addColorStop(0.55, '#101e23');
-    sky.addColorStop(1, '#060c11');
-    c.fillStyle = sky;
+    c.fillStyle = '#070d13';
     c.fillRect(0, 0, this.canvas.width, this.canvas.height);
     const scale = Math.min(this.canvas.width / W, this.canvas.height / H);
     c.setTransform(
