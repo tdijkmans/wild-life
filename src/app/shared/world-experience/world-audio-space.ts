@@ -154,6 +154,7 @@ export const worldTextures: Readonly<Record<WorldSoundProfile, TextureRecipe>> =
   osmotic: ['pulse', 46, 0.12, 0.55, 0.25, 0.48, 118],
   mitotic: ['pulse', 20, 0.3, 1.2, 0.11, 0.3, 119],
   hyphal: ['fiber', 30, 0.7, 2.8, 0.055, 0.28, 120],
+  rna: ['elastic', 47, 0.14, 1.18, 0.29, 0.31, 127],
   termite: ['fiber', 45, 0.12, 0.7, 0.11, 0.78, 122],
   diatom: ['elastic', 34, 0.3, 1.8, 0.32, 0.12, 123],
   genesis: ['pulse', 31, 0.6, 2.5, 0.08, 0.27, 124],

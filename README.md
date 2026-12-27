@@ -87,13 +87,15 @@ of the collection.
 - **020 · Hyphal Network** (`/hyphal-network`) — grow a connected mycelium and follow cytoplasmic flow through septal pores.
 - **025 · Genesis — The Emergent Organism** (`/genesis`) — 6,400 independently migrating cells relay chemical waves and aggregate through local interactions. Enrich nutrients, release a pulse, inhibit signaling or introduce a current.
 
+- **027 · RNA — The First Replicators** (`/rna`) — folded sequences copy through complementary intermediates, mutate, catalyze neighbors and compete for finite molecular building blocks.
+
 **Archived — source retained, not in the active catalogue**
 
 010 Morphogenesis, 011 Chromatic Commons, 012 Island Evolution, 013 Vascular Garden,
 015 Night Chorus, 016 Silver Shoals, 017 Membrane Tide, 021 Flagellar Drift,
 022 Termite and 023 Diatom.
 
-The active catalogue contains fourteen worlds.
+The active catalogue contains fifteen worlds.
 
 **Future concepts — not yet implemented**
 
@@ -115,7 +117,7 @@ npm start
 ```
 
 Open `http://localhost:4200/`. The active routes and lazy previews derive from
-the simulation catalogue, including `/genesis`.
+the simulation catalogue, including `/genesis` and `/rna`.
 
 **Optional procedural sound:** worlds offer distinct, quiet,
 ethereal synthesized ambience and event sounds such as bubbles, air sweeps,

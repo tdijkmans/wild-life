@@ -194,6 +194,15 @@ export const audioIdentityMatrix: Readonly<Record<WorldSoundProfile, AudioIdenti
     procedural: 'Tidal modulation with branch, growth, and fusion cues',
     microscopicSonification: true,
   },
+  rna: {
+    texture: 'Glassy molecular rain and softly resonant nucleotide contacts',
+    spectrum: 'Warm quiet substrate with focused high crystalline detail',
+    rhythm: 'Local irregular incorporation ticks and copy-completion swells',
+    semantic: 'Feed/warm/cool/flow map to dose/airy/soften/flow-drag',
+    recording: 'Quiet filtered shallow-water substrate below simulated molecular cues',
+    procedural: 'Fine spatial pairing contacts, mutational clicks and resonant separation',
+    microscopicSonification: true,
+  },
   termite: {
     texture: 'Dry soil grains and muted excavation rustle',
     spectrum: 'Low earthy resonance and fine granular detail',
@@ -396,6 +405,14 @@ export const audioDesign = {
       ['grain', 1870, 0, 0.061, 2],
     ],
     tools: { food: 'scatter', mist: 'rain' },
+  },
+  rna: {
+    layers: [
+      ['air', 620, 0, 0.039, 0.19],
+      ['tone', 208, -0.22, 0.045, 0.33],
+      ['grain', 2470, 0.26, 0.083, 2.4],
+    ],
+    tools: { feed: 'dose', warm: 'airy', cool: 'soften', flow: ['flow', 615] },
   },
   termite: {
     layers: [

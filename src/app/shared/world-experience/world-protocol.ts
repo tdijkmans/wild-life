@@ -28,6 +28,7 @@ export type WorldSoundProfile =
   | 'mitotic'
   | 'hyphal'
   | 'flagellar'
+  | 'rna'
   | 'termite'
   | 'diatom'
   | 'genesis';

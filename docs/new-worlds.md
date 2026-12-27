@@ -430,3 +430,38 @@ with bounded pulse cues and a quiet granular substrate; there is no musical
 track. Genesis is a stylized dimensionless model, not a calibrated species
 simulation. It does not simulate cell birth, mortality or the entire
 developmental life cycle, and density-derived groups are estimates.
+
+## RNA — The First Replicators (`/rna`)
+
+A finite prebiotic pool of individually drifting A, U, G and C nucleotides
+and short RNA sequences. Each sequence computes a bounded maximum-weight
+non-crossing secondary structure using Watson–Crick pairs; terminal loops
+contain at least three bases. An invented exposed loop motif contributes an
+abstract catalytic score. It is not a real polymerase sequence or a
+thermodynamic RNA folding model.
+
+Strands copy in two reverse-complement passes. Incorporation requires an
+actual matching free nucleotide within the local interaction radius; partial
+products persist while the pool is depleted. Substitution errors can occur
+in either pass, with insertions and deletions in the daughter pass. Completed
+daughters separately fold their inherited sequences and disperse. A molecule
+can accelerate itself and neighbors according to its sequence-derived
+catalytic score, whereas shorter dependent strands need fewer monomers.
+Stable folded structures provide dimensionless protection against degradation.
+All free and bound nucleotide counts balance against external supply and
+loss; some bases recycle after degradation or complement release. A capacity
+limit keeps the model bounded; extinction does not trigger reseeding.
+
+Nucleotides enrich the pool, Warmth reduces folding/catalysis and increases
+copying errors and degradation, Cooling slows copying and degradation, and
+Current moves both strands and monomers. The renderer shows actual paired
+stems, loops, colored base identities and growing complement/daughter rails;
+incorporation flashes correspond to real consumed monomers. The associated
+sound profile uses spatial molecular sonification, quiet resonance and
+copy-completion accents.
+
+This is an artistic, deterministic, hypothesis-inspired model, not a
+species-calibrated simulation or reconstruction of prebiotic chemistry.
+Activated nucleotide chemistry, three-dimensional motion, and the molecular
+energy budget are abstracted. Seeded starts support reproducible fixed-tick
+schedules; JSON experiment export is not implemented for this world.
