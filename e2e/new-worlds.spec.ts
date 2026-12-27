@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const newWorlds = [
+  { title: 'RNA', path: '/rna', tool: 'Nucleotides', metric: 'RNA MOLECULES' },
   { title: 'Genesis', path: '/genesis', tool: 'Chemical pulse', metric: 'LIVING CELLS' },
   { title: 'Osmotic Glass', path: '/osmotic-glass', tool: 'Stir', metric: 'TRACER CROSSINGS' },
   { title: 'Mitotic Bloom', path: '/mitotic-bloom', tool: 'Focus cell', metric: 'FOCUSED PHASE' },
@@ -126,7 +127,7 @@ test('a hard reload picks a different featured world with a live preview', async
 test('world footers link directly between both simulation layouts', async ({ page }) => {
   await page.goto('/ecosystem');
   const catalogue = page.getByRole('navigation', { name: 'World catalogue' });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(15);
   await expect(catalogue.getByRole('link', { name: 'Predator–Prey Evolution' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -134,7 +135,7 @@ test('world footers link directly between both simulation layouts', async ({ pag
   await catalogue.getByRole('link', { name: 'Mitotic Bloom' }).click();
   await expect(page).toHaveURL(/\/mitotic-bloom$/);
   await expect(page.locator('canvas.world-canvas')).toBeInViewport({ ratio: 0.45 });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(15);
   await expect(catalogue.getByRole('link', { name: 'Mitotic Bloom' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -166,6 +167,7 @@ test('mobile viewport keeps every shared world and environmental controls usable
     '/mitotic-bloom',
     '/hyphal-network',
     '/genesis',
+    '/rna',
     '/murmuration',
     '/defensive-herd',
     '/canopy',
@@ -194,6 +196,7 @@ for (const route of [
   '/mitotic-bloom',
   '/hyphal-network',
   '/genesis',
+  '/rna',
   '/canopy',
   '/abyssal-bloom',
   '/synchrony',
@@ -657,5 +660,48 @@ test('Genesis: Canvas fallback is live when WebGL2 is unavailable', async ({ pag
     .locator('strong');
   const first = await activity.innerText();
   await expect(activity).not.toHaveText(first);
+  expect(errors).toEqual([]);
+});
+
+test('RNA: molecules incorporate nucleotide supply and retain colorful folded strands after pause and resize', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/rna');
+  const canvas = page.locator('canvas.world-canvas');
+  await expect(canvas).toBeVisible();
+  const free = page
+    .locator('.metric-grid .metric')
+    .filter({ hasText: 'CATALYTIC RNA' })
+    .locator('small');
+  const before = await free.innerText();
+  await page.getByRole('button', { name: 'Nucleotides', exact: true }).click();
+  await canvas.click({ position: { x: 240, y: 150 } });
+  await expect(free).not.toHaveText(before);
+  await page.getByRole('button', { name: 'Pause or resume simulation' }).click();
+  const colors = () =>
+    canvas.evaluate((el: HTMLCanvasElement) => {
+      const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data;
+      let amber = 0,
+        cyan = 0,
+        coral = 0;
+      for (let i = 0; i < data.length; i += 4 * 13) {
+        const r = data[i],
+          g = data[i + 1],
+          b = data[i + 2];
+        if (r > 120 && r > b * 1.3 && g > 65) amber++;
+        if (g > 100 && g > r * 1.25 && b > 90) cyan++;
+        if (r > 100 && r > g * 1.3 && b > 85) coral++;
+      }
+      return { amber, cyan, coral };
+    });
+  await expect.poll(async () => (await colors()).amber).toBeGreaterThan(20);
+  expect((await colors()).cyan).toBeGreaterThan(20);
+  expect((await colors()).coral).toBeGreaterThan(15);
+  const metrics = await page.locator('.metric-grid .metric strong').allTextContents();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await colors()).amber).toBeGreaterThan(3);
+  expect(await page.locator('.metric-grid .metric strong').allTextContents()).toEqual(metrics);
   expect(errors).toEqual([]);
 });

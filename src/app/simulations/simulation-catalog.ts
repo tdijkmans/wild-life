@@ -293,6 +293,16 @@ const ALL_SIMULATIONS: readonly SimulationDefinition[] = [
     tags: ['Diatoms', 'Silica', 'Photosynthesis'],
     loadComponent: () => import('../features/diatom/diatom').then((m) => m.DiatomComponent),
   },
+  {
+    id: 'rna',
+    number: '027',
+    name: 'RNA',
+    description:
+      'Folded RNA sequences copy, mutate, cooperate and compete for four molecular building blocks in a prebiotic pool.',
+    path: '/rna',
+    tags: ['Molecular evolution', 'RNA world', 'Natural selection'],
+    loadComponent: () => import('../features/rna/rna').then((m) => m.RnaComponent),
+  },
 ];
 
 // Archived worlds retain their original IDs, numbers and implementation for future restoration.

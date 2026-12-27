@@ -59,6 +59,7 @@ const palettes: Record<SoundscapeProfile, Palette> = {
   osmotic: [61, 1220, 0.73, 0.9, 'flutter', 1.28],
   mitotic: [78, 520, 0.2, 0.38, 'pulse', 2.05],
   hyphal: [47, 441, 0.29, 0.76, 'tide', 2.66],
+  rna: [67, 1440, 0.37, 0.84, 'flutter', 2.18],
   termite: [52, 740, 0.38, 0.62, 'pulse', 1.2],
   diatom: [92, 1750, 0.24, 0.8, 'breath', 2.4],
   genesis: [52, 740, 0.33, 0.85, 'pulse', 2.92],
