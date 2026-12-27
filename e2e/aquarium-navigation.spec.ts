@@ -71,7 +71,7 @@ test('world switching keeps native Aquarium, catalogue order, sound consent and 
   await expect(root.locator('.aquarium-world-name')).toHaveText('Predator–Prey Evolution');
   await menu.click();
   await root.getByRole('button', { name: 'Previous world' }).click();
-  await expect(page).toHaveURL(/\/genesis$/);
+  await expect(page).toHaveURL(/\/silk$/);
   await expect(page.locator('.stage.aquarium')).toBeVisible();
   await menu.click();
   await world.selectOption('/neuroplasticity');

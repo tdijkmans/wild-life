@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const newWorlds = [
+  { title: 'Silk', path: '/silk', tool: 'Blossom', metric: 'SPIDERS' },
   { title: 'Genesis', path: '/genesis', tool: 'Chemical pulse', metric: 'LIVING CELLS' },
   { title: 'Osmotic Glass', path: '/osmotic-glass', tool: 'Stir', metric: 'TRACER CROSSINGS' },
   { title: 'Mitotic Bloom', path: '/mitotic-bloom', tool: 'Focus cell', metric: 'FOCUSED PHASE' },
@@ -126,7 +127,7 @@ test('a hard reload picks a different featured world with a live preview', async
 test('world footers link directly between both simulation layouts', async ({ page }) => {
   await page.goto('/ecosystem');
   const catalogue = page.getByRole('navigation', { name: 'World catalogue' });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(15);
   await expect(catalogue.getByRole('link', { name: 'Predator–Prey Evolution' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -134,7 +135,7 @@ test('world footers link directly between both simulation layouts', async ({ pag
   await catalogue.getByRole('link', { name: 'Mitotic Bloom' }).click();
   await expect(page).toHaveURL(/\/mitotic-bloom$/);
   await expect(page.locator('canvas.world-canvas')).toBeInViewport({ ratio: 0.45 });
-  await expect(catalogue.getByRole('listitem')).toHaveCount(14);
+  await expect(catalogue.getByRole('listitem')).toHaveCount(15);
   await expect(catalogue.getByRole('link', { name: 'Mitotic Bloom' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -166,6 +167,7 @@ test('mobile viewport keeps every shared world and environmental controls usable
     '/mitotic-bloom',
     '/hyphal-network',
     '/genesis',
+    '/silk',
     '/murmuration',
     '/defensive-herd',
     '/canopy',
@@ -194,6 +196,7 @@ for (const route of [
   '/mitotic-bloom',
   '/hyphal-network',
   '/genesis',
+  '/silk',
   '/canopy',
   '/abyssal-bloom',
   '/synchrony',
@@ -657,5 +660,33 @@ test('Genesis: Canvas fallback is live when WebGL2 is unavailable', async ({ pag
     .locator('strong');
   const first = await activity.innerText();
   await expect(activity).not.toHaveText(first);
+  expect(errors).toEqual([]);
+});
+
+test('Silk: capture and repair metrics evolve and the fine web remains visible after resize', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/silk');
+  const canvas = page.locator('canvas.world-canvas');
+  const prey = page.locator('.metric-grid .metric').filter({ hasText: 'INSECTS' });
+  await expect(canvas).toBeVisible();
+  await expect(prey.locator('small')).toHaveText(/^[1-9]\d* eaten/);
+  await page.getByRole('button', { name: 'Pause or resume simulation' }).click();
+  const metrics = await page.locator('.metric-grid .metric strong').allTextContents();
+  const filamentPixels = () =>
+    canvas.evaluate((el: HTMLCanvasElement) => {
+      const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data;
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4 * 13) {
+        if (data[i] > 70 && data[i + 1] > 80 && data[i + 2] > 65) count++;
+      }
+      return count;
+    });
+  await expect.poll(filamentPixels).toBeGreaterThan(100);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(filamentPixels).toBeGreaterThan(10);
+  expect(await page.locator('.metric-grid .metric strong').allTextContents()).toEqual(metrics);
   expect(errors).toEqual([]);
 });
