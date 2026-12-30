@@ -61,6 +61,7 @@ const palettes: Record<SoundscapeProfile, Palette> = {
   hyphal: [47, 441, 0.29, 0.76, 'tide', 2.66],
   termite: [52, 740, 0.38, 0.62, 'pulse', 1.2],
   diatom: [92, 1750, 0.24, 0.8, 'breath', 2.4],
+  formicarium: [45, 600, 0.32, 0.56, 'flutter', 1.47],
   genesis: [52, 740, 0.33, 0.85, 'pulse', 2.92],
   flagellar: [64, 1640, 0.61, 0.73, 'swarm', 1.44],
 };

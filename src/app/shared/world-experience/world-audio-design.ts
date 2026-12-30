@@ -210,6 +210,14 @@ export const audioIdentityMatrix: Readonly<Record<WorldSoundProfile, AudioIdenti
     recording: 'Filtered shallow water ambience',
     procedural: 'Delicate translucent granular tones',
   },
+  formicarium: {
+    texture: 'Soft movement through porous earth, sparse loose grit and excavation taps',
+    spectrum: 'Warm low-mid earth resonance with quiet dry high scratches',
+    rhythm: 'Local rustles rise and fall with the food traffic and active dig faces',
+    semantic: 'Food/moisture/compaction map to scatter/rain/tack',
+    recording: 'Quiet filtered undergrowth beneath procedural subterranean activity',
+    procedural: 'Excavation-dependent granular motion and occasional emergence accents',
+  },
   genesis: {
     texture: 'Soft cellular membrane noise and gentle collective pulses',
     spectrum: 'Warm low pressure with distant wet granular resonance',
@@ -412,6 +420,14 @@ export const audioDesign = {
       ['grain', 2100, 0.3, 0.045, 1.2],
     ],
     tools: { light: 'shimmer', silica: 'tack', nutrient: 'bloom', current: 'flow' },
+  },
+  formicarium: {
+    layers: [
+      ['air', 300, 0, 0.048, 0.24],
+      ['grain', 1085, -0.22, 0.09, 1.65],
+      ['grain', 540, 0.25, 0.07, 0.53],
+    ],
+    tools: { food: 'scatter', moisture: 'rain', compact: 'tack' },
   },
   genesis: {
     layers: [

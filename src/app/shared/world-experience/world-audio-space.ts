@@ -156,6 +156,7 @@ export const worldTextures: Readonly<Record<WorldSoundProfile, TextureRecipe>> =
   hyphal: ['fiber', 30, 0.7, 2.8, 0.055, 0.28, 120],
   termite: ['fiber', 45, 0.12, 0.7, 0.11, 0.78, 122],
   diatom: ['elastic', 34, 0.3, 1.8, 0.32, 0.12, 123],
+  formicarium: ['fiber', 42, 0.23, 1.05, 0.095, 0.64, 125],
   genesis: ['pulse', 31, 0.6, 2.5, 0.08, 0.27, 124],
   flagellar: ['rotor', 44, 0.25, 1.3, 0.2, 0.54, 121],
 };

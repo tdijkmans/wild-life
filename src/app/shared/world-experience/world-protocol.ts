@@ -30,7 +30,8 @@ export type WorldSoundProfile =
   | 'flagellar'
   | 'termite'
   | 'diatom'
-  | 'genesis';
+  | 'genesis'
+  | 'formicarium';
 
 /** Bounded audio-only observations supplied by each world. */
 export interface WorldAudioScene {

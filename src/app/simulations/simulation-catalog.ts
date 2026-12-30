@@ -285,6 +285,17 @@ const ALL_SIMULATIONS: readonly SimulationDefinition[] = [
     loadComponent: () => import('../features/genesis/genesis').then((m) => m.GenesisComponent),
   },
   {
+    id: 'formicarium',
+    number: '026',
+    name: 'Formicarium',
+    description:
+      'Two ant colonies excavate and contest a shared underground network, maintain crumbling galleries, compete for food and raise new generations.',
+    path: '/formicarium',
+    tags: ['Population dynamics', 'Stigmergy', 'Collective architecture'],
+    loadComponent: () =>
+      import('../features/formicarium/formicarium').then((m) => m.FormicariumComponent),
+  },
+  {
     id: 'diatom',
     number: '023',
     name: 'Diatom',
